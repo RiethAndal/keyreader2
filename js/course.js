@@ -6,7 +6,7 @@ const N=s=>KR.parseNote(s);const NS=s=>s.split(' ').map(N);
 /* =================== GAME STATE =================== */
 const G=KR.Game={st:store.get('game',{xp:0,today:0,day:'',last:'',streak:0,best:0,goal:40,done:{},lessons:0})};
 const dayStr=d=>{d=d||new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
-G.save=()=>store.set('game',G.st);
+G.save=()=>{G.st.at=Date.now();store.set('game',G.st)};
 G.touch=function(){const t=dayStr();if(G.st.day!==t){const y=new Date();y.setDate(y.getDate()-1);G.st.today=0;G.st.day=t;if(G.st.last!==dayStr(y)&&G.st.last!==t)G.st.streakBroken=G.st.streak>0;if(G.st.last!==dayStr(y)&&G.st.last!==t)G.st.streak=0}G.save()};
 G.need=l=>80+l*45;
 G.levelOf=xp=>{let l=1,x=xp;while(x>=G.need(l)){x-=G.need(l);l++}return {l,into:x,need:G.need(l)}};

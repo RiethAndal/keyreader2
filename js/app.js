@@ -2,7 +2,7 @@
 (function(){
 const KR=window.KR;const IO=KR.IO,store=KR.store,esc=KR.esc,G=KR.Game;const $=id=>document.getElementById(id);
 KR.screen='home';
-KR.show=function(id){['home','player','lesson'].forEach(s=>$(s).classList.toggle('hide',s!==id));KR.screen=id;window.scrollTo(0,0);if(id==='home')KR.renderStats()};
+KR.show=function(id){['home','player','lesson','drill'].forEach(s=>$(s).classList.toggle('hide',s!==id));KR.screen=id;window.scrollTo(0,0);if(id==='home')KR.renderStats()};
 KR.dark=()=>{const t=document.documentElement.dataset.theme;return t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)};
 KR.toast=function(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2300)};
 KR.modal=function(html,btns){const m=$('modal');$('modalBody').innerHTML=html;const f=$('modalBtns');f.innerHTML='';(btns||[['OK',()=>{}]]).forEach(([t,fn],i)=>{const b=document.createElement('button');b.textContent=t;b.className=i===btns.length-1?'primary':'';b.onclick=()=>{m.classList.remove('on');fn&&fn()};f.appendChild(b)});m.classList.add('on')};
@@ -86,6 +86,12 @@ function renderChordsTab(){const k=exKey;const dia=KR.diatonic(k.sf,k.mi,exSev);
 /* ---------- settings ---------- */
 function renderSettings(){const dev=IO.devices();
   $('settingsTab').innerHTML=`<h2 class="tabh">Settings</h2>
+  <section class="card"><h3>Sync across devices</h3>
+   ${KR.Sync.token?`<p class="mute">Your progress is saved to a private file on your GitHub account and shared by every device you connect.</p><p id="syncStatus" class="mute"></p><div class="row"><button class="primary" id="syncNow">Sync now</button><button id="syncOff">Disconnect this device</button></div>`:
+   `<p class="mute">Keep XP, streak, lesson stars and song progress the same on your phone and computer. Do this once on each device:</p>
+   <ol class="steps"><li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → new fine-grained token</a>.</li><li>Name it <b>Keyreader</b>, set expiration to the longest option.</li><li>Under <b>Permissions → Account permissions</b>, set <b>Gists</b> to <b>Read and write</b>. Nothing else is needed.</li><li>Tap <b>Generate token</b>, copy it, and paste it here.</li></ol>
+   <div class="linkrow"><input id="tokIn" type="password" placeholder="github_pat_…" aria-label="GitHub token" autocomplete="off"><button class="primary" id="tokGo">Connect</button></div><p class="mute">The token stays on this device and can only touch your gists.</p>`}
+  </section>
   <section class="card"><h3>How the app hears you</h3>
    <div class="setrow"><div><b>Microphone</b><p class="mute">Put your phone near your piano or speakers. Works over https.</p></div><button class="micBtn ${IO.micOn?'on':''}">${IO.micOn?'Mic on':'Mic off'}</button></div>
    <div class="setrow col"><label for="sSens"><b>Mic sensitivity</b></label><input id="sSens" type="range" min="1" max="10" value="${IO.sens}"><div class="meter"><i id="setMeter"></i></div><p class="mute">Raise it if right notes are missed; lower it if wrong notes count.</p></div>
@@ -106,7 +112,10 @@ function renderSettings(){const dev=IO.devices();
    <div class="setrow"><div><b>Reset course progress</b></div><button id="reset">Reset</button></div>
   </section>
   <section class="card"><h3>About</h3><p class="mute">Built-in pieces come from the Mutopia Project: public-domain scores typeset by volunteers. Imported songs stay on your device.</p></section>`;
-  bindMic();
+  bindMic();KR.Sync.render();
+  if($('tokGo'))$('tokGo').onclick=async()=>{const t=$('tokIn').value.trim();if(!t)return;$('tokGo').textContent='Connecting…';await KR.Sync.connect(t);renderSettings()};
+  if($('syncNow'))$('syncNow').onclick=()=>KR.Sync.syncNow(false);
+  if($('syncOff'))$('syncOff').onclick=()=>{KR.Sync.disconnect();renderSettings()};
   $('sSens').oninput=e=>{IO.sens=+e.target.value;store.set('sens',IO.sens)};
   $('sCheck').onchange=e=>{S.check=e.target.value;store.set('check',S.check)};
   $('sHelp').onchange=e=>{S.help=e.target.value;store.set('help',S.help)};
@@ -150,12 +159,13 @@ function confetti(n){const c=$('confetti'),x=c.getContext('2d');const W=c.width=
   let fr=0;const f=()=>{x.clearRect(0,0,W,H);ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.45;p.vx*=.99;p.a+=p.va;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);x.restore()});if(++fr<160)requestAnimationFrame(f);else x.clearRect(0,0,W,H)};f()}
 
 /* ---------- tabs ---------- */
-KR.setTab=function(t){KR.tab=t;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['course','songs','chords','settings'].forEach(x=>$('tab-'+x).classList.toggle('hide',x!==t));
+KR.setTab=function(t){KR.tab=t;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['course','practice','songs','chords','settings'].forEach(x=>$('tab-'+x).classList.toggle('hide',x!==t));if(t==='practice')KR.renderPractice();
   if(t==='course')KR.renderCourse();if(t==='songs')renderSongs();if(t==='chords')renderChordsTab();if(t==='settings')renderSettings();window.scrollTo(0,0)};
 
 /* ---------- init ---------- */
+KR.reloadState=function(){G.st=store.get('game',G.st);KR.renderStats();if(KR.screen==='home'){if(KR.tab==='course')KR.renderCourse();if(KR.tab==='practice')KR.renderPractice()}};
 function init(){
-  KR.Player.init();KR.initLesson();
+  KR.Player.init();KR.initLesson();KR.initPractice();
   $('nav').onclick=e=>{const b=e.target.closest('button');if(b)KR.setTab(b.dataset.t)};
   $('songQ').oninput=renderSongs;
   $('songList').onclick=e=>{const b=e.target.closest('[data-id]');if(b)openLib(b.dataset.id)};
@@ -165,7 +175,7 @@ function init(){
   $('sheetClose').onclick=()=>$('sheet').classList.remove('on');$('sheet').onclick=e=>{if(e.target.id==='sheet')$('sheet').classList.remove('on')};
   bindMic();
   document.addEventListener('pointerdown',()=>IO.ctx(),{once:true});
-  G.touch();KR.setTab('course');KR.renderStats();
+  G.touch();KR.setTab('course');KR.renderStats();if(KR.Sync.token)KR.Sync.syncNow(true);
   if(!store.get('welcomed',false)){store.set('welcomed',true);KR.modal(`<div class="cele"><div class="bigbadge">♪</div><h2>Welcome to Keyreader</h2><p>Learn to read music and play real piano pieces, from your first C to Clair de Lune.</p><p class="mute">Play on any piano: tap the keys on screen, turn on the <b>mic</b>, or connect a <b>MIDI keyboard</b> in Settings.</p></div>`,[['Start learning',()=>{}]])}
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();

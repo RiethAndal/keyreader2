@@ -46,7 +46,7 @@ select,input[type=text],input[type=search],input[type=url]{min-height:46px;borde
 @keyframes flick{50%{transform:scale(1.12) rotate(-4deg)}}
 .tab{max-width:760px;margin:auto;padding:14px}
 .tabh{font-size:32px;line-height:1.05;margin:8px 0 14px;font-weight:900;letter-spacing:-.02em}
-#nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(5,1fr);background:var(--panel);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 #nav button{border:0;background:none;display:grid;justify-items:center;gap:2px;font-size:12px;color:var(--mute);min-height:52px;padding:4px 0}
 #nav button svg{width:24px;height:24px}#nav button.on{color:var(--acc);background:none}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px;margin:0 0 14px}
@@ -117,6 +117,18 @@ select,input[type=text],input[type=search],input[type=url]{min-height:46px;borde
   .progs{display:grid;gap:8px}.prog{display:grid;text-align:left;padding:12px;gap:2px;border-radius:16px}.prog b{font-size:15px}.prog span{color:var(--fit);font-weight:800;font-size:15px}.prog small{color:var(--mute);font-weight:500;font-size:13px}
   .cs-roots{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}.cs-roots button{flex:none;min-height:40px;min-width:48px;padding:0 10px;font-size:14px}
   </style>
+  <style>
+  .drset{display:grid;gap:10px}.drset label{display:grid;gap:4px;font-weight:800;font-size:13px;color:var(--mute)}.drset .seg button{font-size:13px;padding:0 6px;min-height:40px}
+  .drills{display:grid;gap:10px;margin-bottom:14px}
+  .drill{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;text-align:left;padding:12px 14px;border-radius:18px;border-bottom-width:4px;min-height:74px}
+  .drill .dic{width:46px;height:46px;border-radius:14px;background:linear-gradient(160deg,#7048e8,#e64980);color:#fff;display:grid;place-items:center;font:900 22px 'Noto Music',Figtree,serif}
+  .drill b{display:block;font-size:17px}.drill small{display:block;color:var(--mute);font-weight:500;font-size:13.5px}.drill em{font-style:normal;font-size:12px;font-weight:800;color:var(--xp);white-space:nowrap}
+  .heat{margin-top:10px}.heat>b{font-size:13px;color:var(--mute)}.heat>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:4px;margin-top:4px}
+  .heat span{border-radius:8px;padding:4px 2px;text-align:center;font-size:11px;font-weight:800;color:#fff;line-height:1.2}.heat span i{display:block;font-style:normal;font-size:12px}
+  .steps{padding-left:20px;margin:6px 0 10px;font-size:15px}.steps li{margin:4px 0}.steps a{color:var(--lh)}.err{color:var(--bad)!important}
+  </style>
+  <div id="tab-practice" class="tab hide"><div id="practiceTab"></div></div>
+
   <div id="tab-chords" class="tab hide"><div id="chordsTab"></div></div>
 
   <style>
@@ -129,6 +141,7 @@ select,input[type=text],input[type=search],input[type=url]{min-height:46px;borde
 
   <nav id="nav" aria-label="Main">
     <button data-t="course" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 19V6a2 2 0 0 1 2-2h12v13H6a2 2 0 0 0-2 2Zm0 0a2 2 0 0 0 2 2h12"/><path d="M9 8h5M9 11h4"/></svg>Course</button>
+    <button data-t="practice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>Practice</button>
     <button data-t="songs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Songs</button>
     <button data-t="chords"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v10M12 4v16M16 4v10"/></svg>Chords</button>
     <button data-t="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Settings</button>
@@ -285,6 +298,26 @@ b.sym{color:var(--fit);font-size:28px}
 </section>
 
 <style>
+#drill{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);z-index:10;padding-top:env(safe-area-inset-top)}
+.drtime{height:6px;background:var(--line)}.drtime i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),#fab005);transition:width .2s linear}
+#drTop{display:flex;gap:14px;align-items:center;font-size:15px;color:var(--mute);flex:1;justify-content:flex-end}#drTop b{color:var(--ink);font-size:20px;font-weight:900}#drTop b.hot{color:var(--bad)}#drTop .lost{color:var(--line)}#drTop .cmb{color:var(--acc);font-weight:900;font-size:18px}
+#drBody{flex:1;overflow-y:auto;padding:6px 16px 20px;max-width:620px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+#drBody.pop .drstaff{animation:slin .25s ease-out}
+.drstaff{width:100%;display:block;background:var(--paper);border-radius:18px;transition:box-shadow .15s}
+#drBody.ok .drstaff{box-shadow:0 0 0 4px var(--ok)}#drBody.no .drstaff{box-shadow:0 0 0 4px var(--bad);animation:shake .3s}
+#drBody .kbd{height:130px;margin:0}
+.opts.g2{grid-template-columns:1fr 1fr}.opts.g3{grid-template-columns:repeat(3,1fr)}
+#drFb{text-align:center;font-weight:900;font-size:20px;color:var(--bad);min-height:30px;margin:0 0 calc(10px + env(safe-area-inset-bottom))}
+#drBody .hint{color:var(--mute);text-align:center;margin:0}
+</style>
+<section id="drill" class="hide">
+  <div class="lstop"><button class="icon" id="drClose" aria-label="End drill">×</button><b id="drTitle"></b><div id="drTop"></div></div>
+  <div class="drtime"><i id="drTimeBar"></i></div>
+  <div id="drBody"></div>
+  <p id="drFb"></p>
+</section>
+
+<style>
 .sheet{position:fixed;inset:0;background:#0007;z-index:30;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
 .sheet.on{opacity:1;pointer-events:auto}
 .sheet .sb{background:var(--panel);width:100%;max-width:640px;max-height:88vh;border-radius:22px 22px 0 0;display:flex;flex-direction:column;transform:translateY(30px);transition:transform .25s}
@@ -322,9 +355,11 @@ b.sym{color:var(--fit);font-size:28px}
 <script src="js/theory.js"></script>
 <script src="js/midi.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/sync.js"></script>
 <script src="js/render.js"></script>
 <script src="js/player.js"></script>
 <script src="js/course.js"></script>
+<script src="js/practice.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
