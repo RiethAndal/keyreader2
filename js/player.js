@@ -6,7 +6,7 @@ const P=KR.Player={song:null,meta:null,tab:'learn',cur:0,view:store.get('view','
 const S=KR.S;/* shared settings */
 
 /* ---------- open / close ---------- */
-P.open=function(song,meta){P.song=song;P.meta=meta||{};P.region=null;
+P.open=function(song,meta){P.song=song;P.cp.t=0;P.cp.playing=false;P.meta=meta||{};P.region=null;
   if(meta&&meta.bars){const a=meta.bars[0]-1,b=meta.bars[1]-1;const st=song.steps.filter(s=>s.bar>=a&&s.bar<=b);if(st.length)P.region=[st[0].i,st[st.length-1].i]}
   const prog=store.get('songProg',{})[P.meta.id];
   P.cur=P.region?P.region[0]:(prog&&!meta.fresh?Math.min(prog.step,song.steps.length-1):0);
@@ -17,7 +17,7 @@ P.open=function(song,meta){P.song=song;P.meta=meta||{};P.region=null;
   P.loop();KR.recent(P.meta);
 };
 P.resetStats=function(){P.combo=0;P.maxCombo=0;P.hits=0;P.miss=0;P.stepMiss=0;P.startedAt=performance.now()};
-P.close=function(){P.stopListen();P.stopImp();P.save();cancelAnimationFrame(P.raf);P.song=null;IO.setTargets([]);IO.allOff();
+P.close=function(){P.stopListen();P.stopImp();P.stopCp();P.cp.t=0;P.save();cancelAnimationFrame(P.raf);P.song=null;IO.setTargets([]);IO.allOff();
   if(P.meta&&P.meta.onClose)P.meta.onClose();else KR.show('home')};
 P.save=function(){if(!P.song||!P.meta||!P.meta.id||P.meta.noSave)return;const p=store.get('songProg',{});const n=P.song.steps.length;
   const old=p[P.meta.id]||{};p[P.meta.id]={step:P.cur,pct:Math.max(old.pct||0,Math.round(100*P.cur/Math.max(1,n-1))),title:P.meta.title,at:Date.now()};store.set('songProg',p)};
@@ -25,7 +25,7 @@ P.save=function(){if(!P.song||!P.meta||!P.meta.id||P.meta.noSave)return;const p=
 /* ---------- tabs ---------- */
 P.setTab=function(t){P.tab=t;document.querySelectorAll('#plTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   ['learn','chords','imp'].forEach(x=>$('pl-'+x).classList.toggle('hide',x!==t));
-  P.stopListen();if(t!=='imp')P.stopImp();
+  P.stopListen();if(t!=='imp')P.stopImp();if(t!=='chords')P.stopCp();
   if(t==='chords')P.renderChordsTab();if(t==='imp'){P.impT=P.song.steps[P.cur].t;P.renderImp()}
   if(t==='learn')P.go(P.cur,true);IO.setTargets(t==='learn'?P.targets():[]);};
 
@@ -102,6 +102,7 @@ P.loop=function(){cancelAnimationFrame(P.raf);let last=performance.now();
       P.fall.draw(P.song,P.vt,P.kb,{hand:P.hand,curSet:cs,done:P.done,names:P.lvl()===0,sf:s.key.sf,waiting:!P.listening&&Math.abs(P.vt-target)<.01,dark:KR.dark(),pps:Math.max(70,130/Math.sqrt(P.speed))})}
     if(P.listening)P.listenTick(now);
     if(P.tab==='imp'&&P.impPlaying)P.impTick(dt);
+    if(P.tab==='chords'&&P.cp.playing)P.cpTick(dt);
     P.raf=requestAnimationFrame(f)};P.raf=requestAnimationFrame(f)};
 P.speed=store.get('speed',1);
 
@@ -124,6 +125,15 @@ P.renderChordsTab=function(){const song=P.song,k=P.keyView||song.key;const box=$
   const dia=KR.diatonic(k.sf,k.mi,P.sev);
   const keyOpts=KR.ALL_KEYS.map(x=>`<option value="${x.sf},${x.mi}" ${x.sf===k.sf&&x.mi===k.mi?'selected':''}>${KR.keyName(x.sf,x.mi)}</option>`).join('');
   box.innerHTML=`
+  <div class="cp" id="cpPanel">
+    <div class="cpnow" id="cpNow"></div>
+    <div class="cpbar"><i id="cpBarFill"></i></div>
+    <div class="cpnext" id="cpNext"></div>
+    <div class="row cprow"><button id="cpPlay" class="primary">${P.cp.playing?'Pause':'Play along'}</button>
+      <select id="cpSpeed" aria-label="Speed"><option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option></select>
+      <select id="cpSound" aria-label="Sound"><option value="chords">Chord sound</option><option value="full">Full piece</option><option value="off">Silent</option></select></div>
+    <input id="cpPos" type="range" min="0" max="${Math.ceil(song.dur)}" step=".1" value="${P.cp.t}" aria-label="Position">
+  </div>
   <div class="keyhead"><div><small>This piece is in</small><h3>${esc(KR.keyName(song.key.sf,song.key.mi))}</h3><p>${Math.abs(song.key.sf)} ${song.key.sf<0?'flat':'sharp'}${Math.abs(song.key.sf)===1?'':'s'} · ${uniq.length} different chords · tap any chord to learn it</p></div></div>
   <h4>The song's chords, in order</h4>
   <div class="lane" id="lane">${bars||'<p class="mute">No chords found.</p>'}</div>
@@ -137,7 +147,12 @@ P.renderChordsTab=function(){const song=P.song,k=P.keyView||song.key;const box=$
   <h4>Progressions to practise in ${esc(KR.keyShort(k.sf,k.mi))}</h4>
   <div class="progs">${KR.PROGRESSIONS.map((p,i)=>{const t=KR.tonicPc(k.sf,k.mi)+(k.mi?3:0);const chs=p.deg.map(([iv,id])=>({root:(t+iv)%12,id}));return `<button class="prog" data-pi="${i}"><b>${esc(p.name)}</b><span>${chs.map(c=>esc(KR.chordSym(c.root,c.id,k.sf))).join(' → ')}</span><small>${esc(p.note)}</small></button>`}).join('')}</div>`;
   const lane=$('lane');const on=lane.querySelector('.on');if(on)lane.scrollLeft=on.offsetLeft-lane.clientWidth/2;
-  lane.onclick=e=>{const b=e.target.closest('[data-ci]');if(!b)return;const c=ch[+b.dataset.ci];KR.chordSheet(c.root,c.id,{key:song.key,bass:c.bass,sf:c.key.sf,where:`Bar ${c.bar+1}`,jump:()=>{const st=song.steps.find(s=>s.t>=c.t-1e-3);if(st){P.setTab('learn');P.go(st.i)}}})};
+  lane.onclick=e=>{const b=e.target.closest('[data-ci]');if(!b)return;const c=ch[+b.dataset.ci];P.cpSeek(c.t+.001)};
+  $('cpPlay').onclick=P.cpToggle;$('cpSpeed').value=String(P.cp.speed);$('cpSpeed').onchange=e=>{P.cp.speed=+e.target.value;store.set('cpSpeed',P.cp.speed)};
+  $('cpSound').value=P.cp.sound;$('cpSound').onchange=e=>{P.cp.sound=e.target.value;store.set('cpSound',P.cp.sound);IO.allOff()};
+  $('cpPos').oninput=e=>P.cpSeek(+e.target.value);
+  $('cpNow').onclick=()=>{const c=KR.chordAt(song,P.cp.t)||song.chords[0];if(c)KR.chordSheet(c.root,c.id,{key:song.key,bass:c.bass,sf:c.key.sf,where:`Bar ${c.bar+1}`,jump:()=>{const st=song.steps.find(s=>s.t>=c.t-1e-3);if(st){P.setTab('learn');P.go(st.i)}}})};
+  P.cp.last=undefined;P.renderCp();
   box.querySelectorAll('.ccard').forEach(b=>b.onclick=()=>KR.chordSheet(+b.dataset.r,b.dataset.id,{key:JSON.parse(b.dataset.k),sf:+b.dataset.sf,why:b.dataset.why||''}));
   $('sevSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;P.sev=b.dataset.s==='1';P.renderChordsTab()};
   $('keyPick').onchange=e=>{const [sf,mi]=e.target.value.split(',').map(Number);P.keyView={sf,mi};P.renderChordsTab()};
@@ -145,6 +160,26 @@ P.renderChordsTab=function(){const song=P.song,k=P.keyView||song.key;const box=$
 };
 P.chordCard=function(root,id,sf,key,badge,bass,why){const v=KR.voicing(root,id);const sym=KR.chordSym(root,id,sf,bass);const rn=key?KR.roman(root,id,key.sf,key.mi):'';
   return `<button class="ccard" data-r="${root}" data-id="${id}" data-sf="${sf}" data-k='${JSON.stringify(key||{sf,mi:0})}' ${why?`data-why="${esc(why)}"`:''}><div class="ct"><b>${esc(sym)}</b><span>${esc(rn)}</span>${badge?`<em>${esc(badge)}</em>`:''}</div>${KR.miniKeys(v,{sf,width:'100%',span:24})}<small>${esc(KR.chordById(id).name)}</small></button>`};
+
+/* ---------- chord play-along ---------- */
+P.cp={t:0,playing:false,speed:store.get('cpSpeed',.75),sound:store.get('cpSound','chords'),last:undefined,si:0};
+P.twoHand=c=>{const lh=36+c.root+(c.root<5?12:0);return [lh].concat(KR.voicing(c.root,c.id))};
+P.renderCp=function(){const song=P.song;if(!song||!$('cpNow'))return;const t=P.cp.t;const c=KR.chordAt(song,t)||song.chords[0];if(!c)return;
+  P.cp.last=c;const i=song.chords.indexOf(c),nx=song.chords[i+1],nx2=song.chords[i+2];
+  $('cpNow').innerHTML=`<div class="cph"><small>Bar ${c.bar+1} · now</small><b>${esc(c.sym)}</b><span>${esc(c.rn)} · ${esc(KR.chordById(c.id).name)}</span></div>${KR.miniKeys(P.twoHand(c),{sf:c.key.sf,names:true,width:'100%',lo:36,hi:83})}`;
+  $('cpNext').innerHTML=nx?`<small>Next</small><b>${esc(nx.sym)}</b>${KR.miniKeys(P.twoHand(nx),{sf:nx.key.sf,width:'100%',lo:36,hi:83,h:40})}${nx2?`<em>then ${esc(nx2.sym)}</em>`:''}`:'<small>Last chord</small>';
+  document.querySelectorAll('#lane .pchip').forEach(b=>b.classList.toggle('on',+b.dataset.ci===i));
+  const on=document.querySelector('#lane .pchip.on');const lane=$('lane');if(on&&lane)lane.scrollTo({left:on.offsetLeft-lane.clientWidth/2+on.clientWidth/2,behavior:'smooth'})};
+P.cpSeek=function(t){P.cp.t=t;P.cp.si=P.song.steps.findIndex(s=>s.t>=t);if(P.cp.si<0)P.cp.si=P.song.steps.length;IO.allOff();P.cp.last=undefined;P.renderCp();if(P.cp.playing&&P.cp.sound==='chords'){const c=KR.chordAt(P.song,t);if(c)IO.play(P.twoHand(c),Math.min(4,(c.end-t)/P.cp.speed),.45)}};
+P.cpToggle=function(){if(P.cp.playing)return P.stopCp();IO.ctx();P.cp.playing=true;if(P.cp.t>=P.song.dur)P.cp.t=0;P.cpSeek(P.cp.t);$('cpPlay').textContent='Pause'};
+P.stopCp=function(){if(!P.cp.playing)return;P.cp.playing=false;IO.allOff();if($('cpPlay'))$('cpPlay').textContent='Play along'};
+P.cpTick=function(dt){const song=P.song,sp=P.cp.speed;P.cp.t+=dt*sp;
+  if(P.cp.sound==='full'){while(P.cp.si<song.steps.length&&song.steps[P.cp.si].t<=P.cp.t){const s=song.steps[P.cp.si];IO.play(s.notes.map(n=>n.midi),Math.min(3,(s.notes[0].end-s.notes[0].t)/sp+.1),.5);P.cp.si++}}
+  const c=KR.chordAt(song,P.cp.t);
+  if(c&&c!==P.cp.last){if(P.cp.sound==='chords')IO.play(P.twoHand(c),Math.min(4,(c.end-c.t)/sp),.45);P.renderCp()}
+  if(c){const f=Math.min(1,(P.cp.t-c.t)/Math.max(.01,c.end-c.t));$('cpBarFill').style.width=(f*100)+'%'}
+  if(Math.random()<.1&&$('cpPos'))$('cpPos').value=P.cp.t;
+  if(P.cp.t>song.dur+.5){P.stopCp();P.cp.t=0}};
 
 /* ---------- improvise ---------- */
 P.impPlaying=false;P.impScale=store.get('impScale','key');P.backing=store.get('backing','chords');P.impStats={inn:0,tot:0};
