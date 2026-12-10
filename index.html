@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Keyreader</title>
+<meta name="claude:search" content="Keyreader is a piano learning app with a step-by-step sheet-music course, a library of public-domain classical pieces, falling-notes and sheet-music practice modes, chord analysis and an improvisation trainer. You play on a real piano through the microphone or a MIDI keyboard, or tap the on-screen keys. It looks like a game: a lesson path, XP, levels, streaks and celebrations.">
+<meta name="theme-color" content="#111317">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800;900&family=Noto+Music&display=swap" rel="stylesheet">
+<style>
+/* VOICE playful but precise practice app; a game you want to come back to.
+   IDEA a piano lid opening onto a lit stage: ebony ground, ivory paper scores, coloured hands.
+   PICTURE the lesson path, the live score + falling notes, the glowing keyboard.
+   COLOUR ebony/ivory, vermillion for action, rose RH, blue LH, green right, purple harmony, gold stars.
+   TYPE Figtree heavy for numbers and titles, Noto Music for notation. LAYOUT single column phone-first, bottom tabs. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f0e8,#111317);--panel:light-dark(#ffffff,#1b1e24);--panel2:light-dark(#ece6da,#23272f);--ink:light-dark(#16171b,#f1efe9);--mute:light-dark(#6a675f,#9b998f);--line:light-dark(#ddd6c8,#2d323b);--acc:#ff5a36;--rh:#e64980;--lh:#228be6;--ok:#2f9e44;--bad:#f03e3e;--fit:#7048e8;--xp:#12b886;--gold:#fab005;--paper:#fbf9f4}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;border-radius:14px;border:1px solid var(--line);background:var(--panel);padding:0 14px;cursor:pointer;font-weight:600}
+button:active{transform:scale(.97)}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:800}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--lh);outline-offset:2px}
+select,input[type=text],input[type=search],input[type=url]{min-height:46px;border-radius:14px;border:1px solid var(--line);background:var(--panel);padding:0 12px;font-size:16px;width:100%}
+.hide{display:none!important}.mute{color:var(--mute);font-size:14px;margin:4px 0}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}.wide{width:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#home{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;border-bottom:1px solid var(--line)}
+#stats{display:grid;grid-template-columns:auto 1fr auto auto;gap:12px;align-items:center;max-width:760px;margin:auto}
+.lvl{width:50px;height:50px;border-radius:16px;background:linear-gradient(160deg,#ff7a50,#e64980);color:#fff;display:grid;place-items:center;line-height:1}
+.lvl b{font-size:22px;font-weight:900}.lvl small{font-size:8.5px;font-weight:800;letter-spacing:.06em;margin-top:-8px}
+.lvlinfo b{font-size:15px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lvlinfo small{font-size:12px;color:var(--mute)}
+.xpbar{height:9px;border-radius:5px;background:var(--line);overflow:hidden;margin:3px 0 1px}.xpbar i{display:block;height:100%;background:linear-gradient(90deg,var(--xp),#69db7c);border-radius:5px;transition:width .6s}
+.streak,.goal{display:grid;justify-items:center;line-height:1.1;position:relative}.streak .flame{font-size:22px;filter:grayscale(1);opacity:.45}.streak.lit .flame{filter:none;opacity:1;animation:flick 1.6s infinite}.streak b,.goal b{font-size:15px;font-weight:900}.streak small,.goal small{font-size:11px;color:var(--mute)}
+.goal svg{width:36px;height:36px}.goal b{position:absolute;top:9px;font-size:12px}.goal small{margin-top:2px}
+@keyframes flick{50%{transform:scale(1.12) rotate(-4deg)}}
+.tab{max-width:760px;margin:auto;padding:14px}
+.tabh{font-size:32px;line-height:1.05;margin:8px 0 14px;font-weight:900;letter-spacing:-.02em}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+#nav button{border:0;background:none;display:grid;justify-items:center;gap:2px;font-size:12px;color:var(--mute);min-height:52px;padding:4px 0}
+#nav button svg{width:24px;height:24px}#nav button.on{color:var(--acc);background:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px;margin:0 0 14px}
+.card h3{margin:0 0 6px;font-size:19px}.card h4,#pl-chords h4{margin:18px 0 8px;font-size:15px}
+</style>
+
+<section id="home">
+  <header class="top"><div id="stats"></div></header>
+
+  <style>
+  #continueBtn{display:block;width:100%;text-align:left;border:0;background:var(--acc);color:#fff;border-radius:20px;padding:14px 18px;margin:4px 0 8px;box-shadow:0 6px 0 #c63d1f}
+  #continueBtn small{display:block;font-size:13px;opacity:.85;font-weight:600}#continueBtn b{font-size:20px}
+  .unit{margin:18px 0 8px}
+  .uhead{background:var(--uc);color:#fff;border-radius:20px;padding:14px 16px;box-shadow:0 5px 0 color-mix(in srgb,var(--uc) 70%,#000)}
+  .uhead small{font-weight:800;opacity:.85;font-size:12px}.uhead b{display:block;font-size:21px;line-height:1.15}.uhead span{font-size:14px;opacity:.9}
+  .ubar{height:7px;background:rgba(255,255,255,.3);border-radius:4px;margin-top:10px;overflow:hidden}.ubar i{display:block;height:100%;background:#fff;border-radius:4px}
+  .path{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 0 6px}
+  .node-wrap{display:grid;justify-items:center;position:relative;width:150px}
+  .node{width:72px;height:72px;border-radius:50%;border:0;background:var(--uc,#888);color:#fff;font-size:26px;font-weight:900;box-shadow:0 6px 0 color-mix(in srgb,var(--uc) 65%,#000);display:grid;place-items:center;padding:0}
+  .node.nsong,.node.boss{width:86px;height:86px;font-family:'Noto Music',Figtree,serif;font-size:36px}
+  .node.boss{background:linear-gradient(160deg,#fab005,#f76707);box-shadow:0 6px 0 #c25a00}
+  .node.bonus{background:linear-gradient(160deg,#ffd43b,#fab005);color:#5c3d00;box-shadow:0 6px 0 #c98b00;width:64px;height:64px;font-size:24px}
+  .node.locked{background:var(--panel2);color:var(--mute);box-shadow:0 6px 0 var(--line);font-size:20px}
+  .node.done{background:color-mix(in srgb,var(--uc) 85%,#fff)}
+  .node.done .ni::after{content:'';}
+  .node.next{animation:bob 1.4s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-6px)}}
+  .bubble{position:absolute;top:-30px;background:var(--panel);border:2px solid var(--line);color:var(--acc);font-weight:900;font-size:13px;padding:3px 10px;border-radius:10px;text-transform:uppercase;letter-spacing:.04em}
+  .nlabel{font-size:13px;font-weight:700;text-align:center;margin-top:8px;line-height:1.2;max-width:150px}.nlabel em{display:block;color:var(--gold);font-style:normal;letter-spacing:2px}
+  </style>
+  <div id="tab-course" class="tab">
+    <button id="continueBtn"></button>
+    <div id="courseMap"></div>
+  </div>
+
+  <style>
+  .search{position:sticky;top:calc(env(safe-area-inset-top) + 82px);z-index:3;background:var(--bg);padding:4px 0 8px}
+  .search input{min-height:52px;font-size:17px;border-radius:16px;padding:0 16px}
+  #songList{list-style:none;padding:0;margin:6px 0 18px}
+  .song{width:100%;text-align:left;display:grid;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:12px 4px;gap:1px}
+  .sname{font-weight:700}.scomp{font-size:14px;color:var(--mute);font-weight:500}.spct{height:4px;background:var(--line);border-radius:2px;margin-top:6px;overflow:hidden}.spct i{display:block;height:100%;background:var(--xp)}
+  .chipbtn{min-height:38px;border-radius:19px;font-size:14px;margin:0 6px 6px 0}
+  .weblink{display:inline-flex;align-items:center;min-height:42px;padding:0 14px;border-radius:21px;background:var(--panel2);color:var(--ink);text-decoration:none;font-weight:700;margin:0 6px 6px 0;font-size:14px}
+  .linkrow{display:flex;gap:8px;margin-top:8px}.linkrow input{flex:1}
+  </style>
+  <div id="tab-songs" class="tab hide">
+    <h2 class="tabh">Songs</h2>
+    <div class="search"><input id="songQ" type="search" placeholder="Search: clair de lune, für elise, chopin…" aria-label="Search songs" autocomplete="off"></div>
+    <p id="songCount" class="mute"></p>
+    <div id="recentWrap" class="hide"><h4 style="margin:10px 0 6px">Recently played</h4><div id="recentList"></div></div>
+    <ul id="songList"></ul>
+    <section class="card"><h3>Play any song from the web</h3>
+      <p class="mute">Find a MIDI file of any song, then open it here. Every song gets Learn, Chords and Improvise modes.</p>
+      <div id="webLinks"></div>
+      <div class="row" style="margin-top:8px"><button class="primary" onclick="document.getElementById('fileIn').click()">Open a MIDI file</button><input id="fileIn" type="file" accept=".mid,.midi,audio/midi,audio/x-midi" class="hide"></div>
+      <p class="mute" style="margin-top:12px">Or paste a link to a .mid file:</p>
+      <div class="linkrow"><input id="linkIn" type="url" placeholder="https://…/song.mid" aria-label="MIDI link"><button id="linkGo">Load</button></div>
+    </section>
+  </div>
+
+  <style>
+  .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+  .ccard{display:grid;gap:6px;text-align:left;padding:10px;border-radius:16px;min-height:0;background:var(--panel);border:1px solid var(--line)}
+  .ccard .ct{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}.ccard .ct b{font-size:19px;font-weight:900}.ccard .ct span{color:var(--fit);font-weight:800;font-size:14px}.ccard .ct em{margin-left:auto;font-style:normal;font-size:12px;color:var(--mute)}
+  .ccard small{font-size:12px;color:var(--mute);font-weight:500}.ccard svg.mini{width:100%;height:auto;color:var(--ink)}
+  .keysel{display:grid;gap:4px;font-weight:700;font-size:14px;margin:6px 0 10px}
+  .seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}.seg button{border:0;border-radius:0;flex:1;min-height:40px;font-size:14px;padding:0 10px}.seg.sm button{min-height:34px;font-size:13px}
+  .progs{display:grid;gap:8px}.prog{display:grid;text-align:left;padding:12px;gap:2px;border-radius:16px}.prog b{font-size:15px}.prog span{color:var(--fit);font-weight:800;font-size:15px}.prog small{color:var(--mute);font-weight:500;font-size:13px}
+  .cs-roots{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}.cs-roots button{flex:none;min-height:40px;min-width:48px;padding:0 10px;font-size:14px}
+  </style>
+  <div id="tab-chords" class="tab hide"><div id="chordsTab"></div></div>
+
+  <style>
+  .setrow{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}.setrow.col{display:grid;justify-content:stretch}
+  .setrow p{margin:2px 0 0}.setrow input[type=range]{width:100%;accent-color:var(--acc)}
+  .meter{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.meter i{display:block;height:100%;width:0;background:var(--ok)}
+  .micBtn .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff4d4f;margin-right:6px;animation:flick 1s infinite}
+  </style>
+  <div id="tab-settings" class="tab hide"><div id="settingsTab"></div></div>
+
+  <nav id="nav" aria-label="Main">
+    <button data-t="course" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 19V6a2 2 0 0 1 2-2h12v13H6a2 2 0 0 0-2 2Zm0 0a2 2 0 0 0 2 2h12"/><path d="M9 8h5M9 11h4"/></svg>Course</button>
+    <button data-t="songs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Songs</button>
+    <button data-t="chords"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v10M12 4v16M16 4v10"/></svg>Chords</button>
+    <button data-t="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Settings</button>
+  </nav>
+</section>
+
+<style>
+#player{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);padding-top:env(safe-area-inset-top);z-index:10}
+.ptop{display:flex;align-items:center;gap:8px;padding:8px 10px 4px}
+.ptop .tt{flex:1;overflow:hidden;line-height:1.2}.ptop .tt b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ptop .tt span{font-size:12.5px;color:var(--mute)}
+.icon{min-width:44px;padding:0;font-size:22px}
+#plTabs{margin:2px 10px 6px}
+.pane{flex:1;display:flex;flex-direction:column;min-height:0}
+.pinfo{display:flex;align-items:center;gap:10px;padding:0 12px 6px;font-size:13px;color:var(--mute)}
+#plChord{display:flex;gap:5px;align-items:baseline;background:color-mix(in srgb,var(--fit) 14%,transparent);color:var(--fit);border-radius:10px;padding:2px 9px}#plChord:empty{display:none}#plChord b{font-size:16px;font-weight:900}#plChord span{font-weight:800}
+#plCombo{color:var(--acc);font-weight:900}
+.pprog{height:4px;background:var(--line);margin:0 12px 6px;border-radius:2px;overflow:hidden}.pprog i{display:block;height:100%;background:var(--xp);transition:width .2s}
+.stage{flex:1;display:flex;flex-direction:column;min-height:0;margin:0 8px;position:relative}
+#plScore{flex:1 1 50%;min-height:150px;background:var(--paper);border-radius:16px;position:relative;overflow:hidden;color:#1f2024}
+#plScore svg{position:absolute;inset:0;width:100%;height:100%}
+#plFall{flex:1 1 50%;min-height:120px;width:100%;display:block;margin-top:6px;border-radius:12px 12px 0 0;background:light-dark(#efe9dd,#171a20)}
+.stage.v-fall #plFall{margin-top:0}
+.plmsg{position:absolute;left:8px;right:8px;top:8px;text-align:center;font-weight:800;font-size:14px;pointer-events:none;z-index:3}.plmsg.bad{color:#fff}.plmsg.bad:not(:empty){background:var(--bad);border-radius:10px;padding:6px 10px}
+#plPop{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-size:28px;font-weight:900;color:var(--ok);pointer-events:none;opacity:0;z-index:4;text-shadow:0 2px 0 #fff}
+#plPop.go{animation:pop .6s ease-out}#plPop.big{font-size:40px;color:var(--acc)}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-90%) scale(1)}}
+.kbd{position:relative;height:118px;margin:0 8px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.wk,.bk{position:absolute;top:0;border-radius:0 0 7px 7px;display:flex;align-items:flex-end;justify-content:center;transition:background .1s}
+.wk{height:100%;background:#fdfcf8;border:1px solid #8c8a84;color:#6a675f}.wk span,.bk span{font-size:11px;font-weight:800;padding-bottom:6px;pointer-events:none}.wk i{font-style:normal;font-weight:600;font-size:9.5px;opacity:.75}
+.bk{height:62%;background:#1b1c20;color:#fff;z-index:2;border:1px solid #000}.bk span{font-size:9.5px}
+.wk.down{background:#e9e4d8}.bk.down{background:#3a3c44}
+.k-rh{background:var(--rh)!important;color:#fff!important}.k-lh{background:var(--lh)!important;color:#fff!important}
+.k-ok{background:var(--ok)!important;color:#fff!important}.k-bad{background:var(--bad)!important;color:#fff!important}
+.k-sel{background:var(--acc)!important;color:#fff!important}
+.k-fit{background:var(--fit)!important;color:#fff!important}.k-root{box-shadow:inset 0 -6px 0 #ffd43b}
+.wk.k-scale{background:#ddd2fb!important}.bk.k-scale{background:#5f49b8!important}
+.pctl{padding:8px 8px calc(env(safe-area-inset-bottom) + 8px);display:grid;gap:8px}
+.pctl .row>*{flex:1}.pctl select{min-height:44px;font-size:14px;padding:0 8px}
+#plHelp{font-size:13px}
+/* chords pane */
+#pl-chords{display:block;overflow-y:auto;padding:0 12px calc(20px + env(safe-area-inset-bottom))}
+.keyhead{background:linear-gradient(140deg,#5f3dc4,#7048e8);color:#fff;border-radius:18px;padding:14px 16px}.keyhead small{opacity:.85;font-weight:700}.keyhead h3{margin:0;font-size:26px;line-height:1.1}.keyhead p{margin:4px 0 0;font-size:14px;opacity:.9}
+.lane{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;scroll-snap-type:x proximity}
+.pchip{flex:none;display:grid;justify-items:center;min-width:62px;padding:6px 8px;border-radius:14px;position:relative;gap:0;scroll-snap-align:center}.pchip b{font-size:15px;font-weight:900}.pchip span{font-size:12px;color:var(--fit);font-weight:800}.pchip i{position:absolute;top:-2px;left:6px;font-style:normal;font-size:9.5px;color:var(--mute)}
+.pchip.on{background:var(--fit);color:#fff;border-color:var(--fit)}.pchip.on span{color:#fff}
+/* improvise pane */
+#pl-imp{display:block;padding:0 0 calc(8px + env(safe-area-inset-bottom));overflow-y:auto}
+.impnow{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;padding:0 10px}
+.impnow button{display:grid;text-align:left;padding:12px;border-radius:18px;gap:0;min-height:96px;align-content:center}
+#impNow{background:var(--fit);color:#fff;border-color:var(--fit)}#impNow b{font-size:38px;line-height:1.05;font-weight:900}#impNext b{font-size:26px;font-weight:900}
+.impnow small{font-size:12px;opacity:.8}.impnow span{font-size:13px;opacity:.9}
+#impStrip{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;font-weight:800;color:var(--mute)}#impStrip span{flex:none;white-space:nowrap;padding:3px 8px;border-radius:8px;background:var(--panel2)}#impStrip span.on{background:var(--fit);color:#fff}
+.improw{padding:6px 10px;display:grid;gap:8px}
+#impTip{font-size:13.5px;color:var(--mute);margin:0 12px}#impScore{font-weight:800;color:var(--ok);margin:0 12px;min-height:20px}
+#impKey{font-weight:800;margin:0 12px;color:var(--fit)}
+</style>
+<section id="player" class="hide">
+  <div class="ptop">
+    <button class="icon" id="plBack" aria-label="Back">‹</button>
+    <div class="tt"><b id="plTitle"></b><span id="plSub"></span></div>
+    <button class="micBtn">Mic off</button>
+  </div>
+  <div class="seg" id="plTabs"><button data-t="learn" class="on">Learn</button><button data-t="chords">Chords</button><button data-t="imp">Improvise</button></div>
+
+  <div class="pane" id="pl-learn">
+    <div class="pinfo"><span id="plBar">Bar 1</span><span id="plChord"></span><span id="plCombo"></span><span style="margin-left:auto" id="plAcc"></span></div>
+    <div class="pprog"><i id="plProg"></i></div>
+    <div class="stage" id="plStage">
+      <div id="plScore"><svg id="plSvg"></svg></div>
+      <canvas id="plFall"></canvas>
+      <div id="plMsg" class="plmsg"></div><div id="plPop"></div>
+    </div>
+    <div id="plKb"></div>
+    <div class="pctl">
+      <div class="row"><div class="seg" id="plView"><button data-v="sheet">Sheet</button><button data-v="both">Both</button><button data-v="fall">Falling</button></div>
+        <button id="plHelp" title="Reading helpers">Names on</button></div>
+      <div class="row"><button id="plPrev" aria-label="Previous">◀</button><button id="plListen">Listen</button><button id="plHint">Hint</button><button id="plLoop">Loop</button><button id="plNext" aria-label="Skip">▶</button></div>
+      <div class="row"><select id="plHands" aria-label="Hands"><option value="both">Both hands</option><option value="rh">Right hand</option><option value="lh">Left hand</option></select>
+        <select id="plSpeed" aria-label="Falling speed"><option value=".5">Speed 50%</option><option value=".75">Speed 75%</option><option value="1">Speed 100%</option></select></div>
+      <input id="plPos" type="range" min="0" max="0" value="0" aria-label="Position in piece" style="accent-color:var(--acc)">
+    </div>
+  </div>
+
+  <div class="pane hide" id="pl-chords"></div>
+
+  <div class="pane hide" id="pl-imp">
+    <div class="impnow"><button id="impNow"></button><button id="impNext"></button></div>
+    <div id="impStrip"></div>
+    <p id="impKey"></p>
+    <div id="impKb" style="margin-top:6px"></div>
+    <p id="impTip"></p><p id="impScore"></p>
+    <div class="improw">
+      <div class="seg" id="impScaleSeg"><button data-s="chord">Chord tones</button><button data-s="key">Key scale</button><button data-s="pent">Pentatonic</button><button data-s="blues">Blues</button></div>
+      <div class="seg" id="impBackSeg"><button data-b="off">No backing</button><button data-b="chords">Chord backing</button><button data-b="full">Full piece</button></div>
+      <div class="row"><button id="impPlay" class="primary" style="flex:2">Play</button><select id="impSpeed" aria-label="Speed" style="flex:1"><option value=".5">50%</option><option value=".75" selected>75%</option><option value="1">100%</option></select></div>
+      <input id="impPos" type="range" min="0" max="100" value="0" step=".1" aria-label="Position" style="accent-color:var(--fit)">
+      <p class="mute">Play along on your piano. Tap the chord cards to learn each chord. The yellow line marks the root.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+#lesson{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);z-index:10;padding-top:env(safe-area-inset-top)}
+.lstop{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.lsprog{flex:1;height:14px;border-radius:7px;background:var(--line);overflow:hidden}.lsprog i{display:block;height:100%;background:linear-gradient(90deg,var(--xp),#69db7c);border-radius:7px;transition:width .4s}
+#lsCombo{font-weight:900;color:var(--acc);min-width:36px;text-align:right}#lsCombo.pulse{animation:pop2 .4s}@keyframes pop2{50%{transform:scale(1.5)}}
+.lsbody{flex:1;overflow-y:auto;padding:8px 18px 20px;max-width:640px;width:100%;margin:0 auto}
+.lsbody.enter{animation:slin .35s ease-out}@keyframes slin{from{opacity:0;transform:translateX(30px)}}
+.lsbody.shake{animation:shake .35s}@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.lsbody h2{font-size:26px;line-height:1.15;margin:6px 0 10px;font-weight:900}.lsbody h2.q{font-size:22px}.lsbody p{font-size:17px}
+.lsbody .hint{color:var(--mute);font-size:15px;text-align:center}
+.fig{background:var(--paper);color:#1f2024;border-radius:18px;padding:10px;margin:12px 0;overflow:hidden}
+.fig .figkb{height:110px;position:relative;margin:0}
+.figstaff{width:100%;display:block}
+.fig.chords{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}.fig.chords b{display:block;font-size:18px}.fig.chords svg{width:100%;height:auto}
+.fig .big{font-size:22px;font-weight:800;text-align:center;margin:10px 0}.fig .dyn{font-style:italic;font-family:Georgia,serif}
+.fig svg.circle{width:100%;max-width:300px;display:block;margin:auto}
+.opts{display:grid;gap:10px;margin-top:12px}.opt{min-height:56px;font-size:18px;border-width:2px;border-bottom-width:4px;border-radius:16px;font-weight:700}
+.letters{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px}.letters .opt{min-height:60px;font-size:22px;font-weight:900;padding:0}
+.opt.right{background:#d3f9d8;border-color:var(--ok);color:#1b5e20}.opt.wrong{background:#ffe3e3;border-color:var(--bad);color:#8a1c1c}
+.rhythm{display:flex;align-items:flex-end;gap:2px;background:var(--paper);padding:14px 10px;border-radius:12px;border-bottom:2px solid #6d6b66}
+.rn{font-family:'Noto Music',serif;font-size:42px;line-height:1;text-align:left;color:#1f2024;transition:color .1s;border-radius:8px;padding:0 2px}.rn.rest{opacity:.75}.rn.now{background:#fff1c9}.rn.ok{color:var(--ok)}.rn.miss{color:var(--bad)}
+.pad{display:block;width:100%;min-height:120px;border-radius:24px;font-size:24px;font-weight:900;margin-top:14px;background:var(--panel2);border:2px solid var(--line);border-bottom-width:6px}
+.pad.live{background:var(--acc);color:#fff;border-color:#c63d1f}.pad.hit{animation:pop2 .15s}
+.speedtop{display:grid;grid-template-columns:auto 1fr auto 1fr;align-items:baseline;gap:6px}.speedtop b{font-size:34px;font-weight:900;color:var(--acc)}.speedtop span{color:var(--mute)}
+.ghost{background:none;border:1px dashed var(--line)}
+b.sym{color:var(--fit);font-size:28px}
+#lsKbWrap{padding:0 0 8px}
+#lsCheck{margin:0 8px 8px}
+.lsfoot{position:relative;transform:translateY(100%);transition:transform .25s;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line);display:none}
+.lsfoot.show{transform:none;display:grid;gap:10px}
+.lsfoot.ok{background:#d3f9d8;color:#1b5e20}.lsfoot.bad{background:#ffe3e3;color:#8a1c1c}.lsfoot.info{background:var(--panel)}
+.lsfoot #lsFootMsg{font-size:16px}.lsfoot #lsFootMsg:empty{display:none}
+#lsGo{min-height:54px;font-size:18px;font-weight:900;background:var(--acc);border:0;color:#fff;border-radius:16px;box-shadow:0 4px 0 #c63d1f}
+.lsfoot.ok #lsGo{background:var(--ok);box-shadow:0 4px 0 #1b5e20}.lsfoot.bad #lsGo{background:var(--bad);box-shadow:0 4px 0 #8a1c1c}
+.lsfoot.soft #lsGo{background:#c92a2a}
+</style>
+<section id="lesson" class="hide">
+  <div class="lstop"><button class="icon" id="lsClose" aria-label="Close lesson">×</button><div class="lsprog"><i id="lsProg"></i></div><span id="lsCombo"></span><button class="micBtn">Mic off</button></div>
+  <h1 id="lsTitle" class="hide"></h1>
+  <div id="lsBody" class="lsbody"></div>
+  <div id="lsKbWrap" class="hide"><div id="lsKb"></div></div>
+  <button id="lsCheck" class="primary hide">Check</button>
+  <div id="lsFoot" class="lsfoot"><div id="lsFootMsg"></div><button id="lsGo">Continue</button></div>
+</section>
+
+<style>
+.sheet{position:fixed;inset:0;background:#0007;z-index:30;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.sheet.on{opacity:1;pointer-events:auto}
+.sheet .sb{background:var(--panel);width:100%;max-width:640px;max-height:88vh;border-radius:22px 22px 0 0;display:flex;flex-direction:column;transform:translateY(30px);transition:transform .25s}
+.sheet.on .sb{transform:none}
+.sbh{display:flex;justify-content:center;padding:8px;position:relative}.sbh::before{content:'';width:44px;height:5px;border-radius:3px;background:var(--line)}.sbh button{position:absolute;right:8px;top:4px;border:0;background:none;font-size:22px}
+#sheetBody{overflow-y:auto;padding:0 18px calc(24px + env(safe-area-inset-bottom))}
+#sheetBody small{display:block;font-weight:800;color:var(--mute);font-size:12.5px;margin:14px 0 6px}
+.cs-head{display:flex;align-items:center;gap:12px}.cs-head>div{flex:1}.cs-sym{font-size:44px;font-weight:900;line-height:1;display:block}.cs-head span{color:var(--mute);font-weight:600}.cs-head em{color:var(--fit);font-style:normal;font-weight:900}
+.round{width:56px;height:56px;border-radius:50%;background:var(--fit);color:#fff;border:0;font-size:20px}
+.cs-fn{background:color-mix(in srgb,var(--fit) 12%,transparent);border-radius:12px;padding:10px 12px;margin-top:12px;font-size:15px}.cs-fn.spice{background:color-mix(in srgb,var(--gold) 18%,transparent)}
+.cs-grid,.cs-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cs-grid p,.cs-row p{margin:0;font-size:15px}.mono{font-weight:800}
+@media(max-width:420px){.cs-grid{grid-template-columns:1fr}}
+.cs-keys{cursor:pointer;color:var(--ink)}.cs-keys svg{max-width:420px}
+.cs-inv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.cs-inv button{display:grid;padding:6px;gap:4px;font-size:12px;color:var(--ink)}
+#modal{position:fixed;inset:0;background:#0009;z-index:40;display:grid;place-items:center;padding:18px;opacity:0;pointer-events:none;transition:opacity .2s}
+#modal.on{opacity:1;pointer-events:auto}
+#modal .mb{background:var(--panel);border-radius:24px;padding:22px;width:min(440px,100%);max-height:90vh;overflow-y:auto;transform:scale(.92);transition:transform .25s}#modal.on .mb{transform:none}
+#modalBody h2{margin:4px 0 8px;font-size:26px;font-weight:900;line-height:1.1}
+#modalBtns{display:grid;gap:8px;margin-top:16px}#modalBtns button{min-height:52px;font-size:17px}
+.cele{text-align:center}.stars{font-size:54px;letter-spacing:6px}.stars span{color:var(--line);display:inline-block}.stars span.on{color:var(--gold);animation:starIn .5s both}
+@keyframes starIn{0%{transform:scale(0) rotate(-40deg)}70%{transform:scale(1.35)}100%{transform:scale(1)}}
+.cstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}.cstats b{display:block;font-size:28px;font-weight:900}.cstats b.count{color:var(--xp)}.cstats small{color:var(--mute);font-size:12.5px}
+.streakmsg{font-weight:800;font-size:17px;color:var(--acc);margin:6px 0}.goalmsg{color:var(--xp)}
+.bigbadge{width:96px;height:96px;margin:6px auto 10px;border-radius:28px;background:linear-gradient(160deg,#ff7a50,#e64980);color:#fff;display:grid;place-items:center;font-size:48px;font-weight:900;font-family:'Noto Music',Figtree,serif;animation:starIn .6s both}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translate(-50%,-10px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;font-weight:700;z-index:50;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;text-align:center;font-size:15px}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:45;width:100%;height:100%}
+</style>
+<div id="sheet" class="sheet"><div class="sb"><div class="sbh"><button id="sheetClose" aria-label="Close">×</button></div><div id="sheetBody"></div></div></div>
+<div id="modal"><div class="mb"><div id="modalBody"></div><div id="modalBtns"></div></div></div>
+<div id="toast" role="status"></div>
+<canvas id="confetti"></canvas>
+
+<script src="js/library.js"></script>
+<script src="js/theory.js"></script>
+<script src="js/midi.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/render.js"></script>
+<script src="js/player.js"></script>
+<script src="js/course.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

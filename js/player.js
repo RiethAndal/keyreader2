@@ -1,0 +1,207 @@
+/* Keyreader: song player — Learn (sheet / falling), Chords, Improvise */
+(function(){
+const KR=window.KR=window.KR||{};const IO=KR.IO,store=KR.store,esc=KR.esc;
+const $=id=>document.getElementById(id);
+const P=KR.Player={song:null,meta:null,tab:'learn',cur:0,view:store.get('view','both'),hand:'both',done:new Set(),combo:0,maxCombo:0,hits:0,miss:0,stepMiss:0,helpLvl:0,vt:0,region:null,listening:false};
+const S=KR.S;/* shared settings */
+
+/* ---------- open / close ---------- */
+P.open=function(song,meta){P.song=song;P.meta=meta||{};P.region=null;
+  if(meta&&meta.bars){const a=meta.bars[0]-1,b=meta.bars[1]-1;const st=song.steps.filter(s=>s.bar>=a&&s.bar<=b);if(st.length)P.region=[st[0].i,st[st.length-1].i]}
+  const prog=store.get('songProg',{})[P.meta.id];
+  P.cur=P.region?P.region[0]:(prog&&!meta.fresh?Math.min(prog.step,song.steps.length-1):0);
+  P.resetStats();P.helpLvl=S.help==='auto'?(meta&&meta.helpStart!=null?meta.helpStart:(store.get('helpLvl',0))):+S.help;
+  $('plTitle').textContent=P.meta.title||'Untitled';$('plSub').textContent=(P.meta.sub||'')+(song.key?' · '+KR.keyName(song.key.sf,song.key.mi):'');
+  $('plPos').max=song.steps.length-1;P.kbRange=null;
+  KR.show('player');P.setTab(meta&&meta.tab||'learn');P.go(P.cur,true);P.vt=song.steps[P.cur].t-1.2;
+  P.loop();KR.recent(P.meta);
+};
+P.resetStats=function(){P.combo=0;P.maxCombo=0;P.hits=0;P.miss=0;P.stepMiss=0;P.startedAt=performance.now()};
+P.close=function(){P.stopListen();P.stopImp();P.save();cancelAnimationFrame(P.raf);P.song=null;IO.setTargets([]);IO.allOff();
+  if(P.meta&&P.meta.onClose)P.meta.onClose();else KR.show('home')};
+P.save=function(){if(!P.song||!P.meta||!P.meta.id||P.meta.noSave)return;const p=store.get('songProg',{});const n=P.song.steps.length;
+  const old=p[P.meta.id]||{};p[P.meta.id]={step:P.cur,pct:Math.max(old.pct||0,Math.round(100*P.cur/Math.max(1,n-1))),title:P.meta.title,at:Date.now()};store.set('songProg',p)};
+
+/* ---------- tabs ---------- */
+P.setTab=function(t){P.tab=t;document.querySelectorAll('#plTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  ['learn','chords','imp'].forEach(x=>$('pl-'+x).classList.toggle('hide',x!==t));
+  P.stopListen();if(t!=='imp')P.stopImp();
+  if(t==='chords')P.renderChordsTab();if(t==='imp'){P.impT=P.song.steps[P.cur].t;P.renderImp()}
+  if(t==='learn')P.go(P.cur,true);IO.setTargets(t==='learn'?P.targets():[]);};
+
+/* ---------- learn: targets & progress ---------- */
+P.inHand=n=>P.hand==='both'||n.hand===P.hand;
+P.targets=function(){const s=P.song&&P.song.steps[P.cur];if(!s)return [];let n=s.notes.filter(P.inHand);if(!n.length)return [];
+  if(IO.micOn&&S.check==='top'&&!IO.midiActive){const rh=n.filter(x=>x.hand!=='lh');const g=rh.length?rh:n;return [g[g.length-1].midi]}
+  return n.map(x=>x.midi)};
+P.go=function(i,quiet){const song=P.song,N=song.steps.length;const lo=P.region?P.region[0]:0,hi=P.region?P.region[1]:N-1;
+  i=Math.max(lo,Math.min(hi,i));
+  if(P.hand!=='both'){let j=i;while(j<hi&&!song.steps[j].notes.some(P.inHand))j++;i=j}
+  P.cur=i;P.done=new Set();P.stepMiss=0;$('plPos').value=i;IO.setTargets(P.tab==='learn'?P.targets():[]);
+  const s=song.steps[i];$('plBar').textContent='Bar '+(s.bar+1);
+  const c=KR.chordAt(song,s.t);$('plChord').innerHTML=c?`<b>${esc(c.sym)}</b><span>${esc(c.rn)}</span>`:'';
+  P.renderLearn();if(!quiet)P.save()};
+P.lvl=()=>performance.now()<(P.hintUntil||0)?0:(S.help==='auto'?P.helpLvl:+S.help);
+
+/* ---------- input ---------- */
+IO.on(function(m,src){if(!P.song||KR.screen!=='player')return;
+  if(P.tab==='imp')return P.impNote(m);
+  if(P.tab!=='learn'||P.listening)return;
+  const s=P.song.steps[P.cur],T=P.targets();
+  if(T.includes(m)){if(P.done.has(m))return;P.done.add(m);P.kb.flash(m,'k-ok');
+    const [fx,fw]=P.kb.xOf(m);P.fall.burst(fx+fw/2,'#40c057');
+    if(T.every(x=>P.done.has(x)))P.stepOk();else P.renderLearn();return}
+  if(s.notes.some(n=>n.midi===m))return;/* other hand / non-target chord tone */
+  if(src==='tap'||src==='midi'||src==='mic-wrong'){P.wrong(m)}});
+P.stepOk=function(){const clean=P.stepMiss===0;P.hits++;if(clean){P.combo++;P.maxCombo=Math.max(P.maxCombo,P.combo)}
+  IO.fx('ok',P.combo);P.pop(clean?(P.combo>=5?P.combo+'×':'✓'):'✓',clean);
+  if(clean&&[10,25,50,100,200].includes(P.combo)){IO.fx('combo');KR.toast(P.combo+' in a row! 🔥')}
+  P.autoHelp(clean);
+  const end=P.region?P.region[1]:P.song.steps.length-1;
+  if(P.cur>=end){P.finish();return}
+  P.go(P.cur+1)};
+P.wrong=function(m){P.stepMiss++;P.miss++;if(P.combo>=10)KR.toast('Combo lost at '+P.combo);P.combo=0;IO.fx('bad');P.kb.flash(m,'k-bad');
+  const s=P.song.steps[P.cur];const want=P.targets().filter(x=>!P.done.has(x)).map(x=>KR.noteName(x,s.key.sf));
+  P.say(`You played ${KR.noteName(m,s.key.sf)} — look for ${want.join(' + ')}`,'bad');
+  if(P.stepMiss>=3&&P.lvl()>0){P.hintUntil=performance.now()+2500;P.renderLearn();setTimeout(()=>P.renderLearn(),2600)}};
+P.say=function(t,cls){const e=$('plMsg');e.textContent=t;e.className='plmsg '+(cls||'');clearTimeout(P._sayT);P._sayT=setTimeout(()=>{e.textContent='';e.className='plmsg'},2400)};
+P.pop=function(txt,big){const e=$('plPop');e.textContent=txt;e.classList.remove('go');void e.offsetWidth;e.classList.add('go');e.classList.toggle('big',!!big)};
+P.autoHelp=function(clean){if(S.help!=='auto')return;P._win=(P._win||[]).concat([clean]).slice(-24);const r=P._win;
+  if(r.length>=24&&r.filter(Boolean).length/r.length>=.9&&P.helpLvl<2){P.helpLvl++;P._win=[];store.set('helpLvl',P.helpLvl);KR.toast(P.helpLvl===1?'Level up! Note names are hidden. Read them from the score.':'Reading pro! Keyboard hints hidden. Score only.');IO.fx('level')}
+  else if(r.length>=12&&r.filter(Boolean).length/r.length<.5&&P.helpLvl>0){P.helpLvl--;P._win=[];store.set('helpLvl',P.helpLvl);KR.toast('Bringing a helper back for a moment.')}};
+P.finish=function(){const acc=Math.round(100*P.hits/Math.max(1,P.hits+P.miss));const stars=acc>=95?3:acc>=80?2:1;P.save();
+  const xp=Math.round(10+P.hits*.5+(stars*10));KR.Game&&KR.Game.addXp(xp,'song');
+  if(P.meta&&P.meta.onDone)P.meta.onDone({acc,stars,maxCombo:P.maxCombo,xp});
+  KR.celebrate({title:P.region?'Section complete!':'Piece complete!',acc,stars,combo:P.maxCombo,xp,again:()=>{P.resetStats();P.go(P.region?P.region[0]:0)},next:()=>P.close()})};
+
+/* ---------- learn rendering ---------- */
+P.renderLearn=function(){if(!P.song||P.tab!=='learn')return;const song=P.song,s=song.steps[P.cur],lvl=P.lvl();
+  const v=P.view;$('plScore').classList.toggle('hide',v==='fall');$('plFall').classList.toggle('hide',v==='sheet');
+  document.querySelectorAll('#plView button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  /* keyboard range */
+  const need=s.notes.map(n=>n.midi);const kbw=$('plKb').clientWidth||360;
+  if(!P.kbRange||need.some(m=>m<P.kbRange[0]||m>P.kbRange[1])){const ahead=[];for(let i=P.cur;i<Math.min(song.steps.length,P.cur+40);i++)song.steps[i].notes.forEach(n=>ahead.push(n.midi));P.kbRange=KR.fitRange(ahead.concat(need),kbw,15);
+    if(need.some(m=>m<P.kbRange[0]||m>P.kbRange[1]))P.kbRange=KR.fitRange(need,kbw,15)}
+  P.kb.setRange(P.kbRange[0],P.kbRange[1]);
+  const marks={},labels={};const T=P.targets();
+  if(lvl<2&&!P.listening)s.notes.forEach(n=>{if(!P.inHand(n))return;marks[n.midi]=P.done.has(n.midi)?'k-ok':(n.hand==='lh'?'k-lh':'k-rh');if(lvl===0)labels[n.midi]=KR.spell(n.midi,s.key.sf).name});
+  P.kb.render(marks,labels);
+  if(v!=='fall'){const svg=$('plSvg');const first=Math.max(P.region?P.region[0]:0,P.cur-1);
+    KR.drawStaff(svg,song.steps,{cur:P.cur,first,sf:s.key.sf,names:lvl===0?0:1,hand:P.hand,done:P.done,W:svg.clientWidth,H:svg.clientHeight})}
+  $('plAcc').textContent=(P.hits+P.miss)?Math.round(100*P.hits/(P.hits+P.miss))+'%':'';
+  $('plCombo').textContent=P.combo>=3?P.combo+'× combo':'';
+  const lo=P.region?P.region[0]:0,hi=P.region?P.region[1]:song.steps.length-1;$('plProg').style.width=(100*(P.cur-lo)/Math.max(1,hi-lo))+'%';
+  $('plHelp').textContent=['Names on','Keys only','Score only'][lvl];
+};
+/* animation loop for falling notes + listen */
+P.loop=function(){cancelAnimationFrame(P.raf);let last=performance.now();
+  const f=now=>{if(!P.song)return;const dt=Math.min(.1,(now-last)/1000);last=now;
+    if(P.tab==='learn'&&P.view!=='sheet'){const target=P.song.steps[P.cur].t;
+      if(P.listening){P.vt+=dt*P.speed}else{const gap=target-P.vt;P.vt=gap>0?P.vt+Math.min(gap,dt*P.speed*(gap>3?3:1)):target}
+      const s=P.song.steps[P.cur];const cs=new Set(s.notes);
+      P.fall.draw(P.song,P.vt,P.kb,{hand:P.hand,curSet:cs,done:P.done,names:P.lvl()===0,sf:s.key.sf,waiting:!P.listening&&Math.abs(P.vt-target)<.01,dark:KR.dark(),pps:Math.max(70,130/Math.sqrt(P.speed))})}
+    if(P.listening)P.listenTick(now);
+    if(P.tab==='imp'&&P.impPlaying)P.impTick(dt);
+    P.raf=requestAnimationFrame(f)};P.raf=requestAnimationFrame(f)};
+P.speed=store.get('speed',1);
+
+/* ---------- listen (demo) ---------- */
+P.listen=function(){if(P.listening)return P.stopListen();IO.ctx();P.listening=true;$('plListen').textContent='Stop';P.lt=P.song.steps[P.cur].t;P.vt=P.lt;P.li=P.cur;P.lLast=performance.now();IO.setTargets([]);P.renderLearn()};
+P.stopListen=function(){if(!P.listening)return;P.listening=false;$('plListen').textContent='Listen';IO.allOff();IO.setTargets(P.targets());P.renderLearn()};
+P.listenTick=function(now){const dt=(now-P.lLast)/1000;P.lLast=now;P.lt+=dt*P.speed;const song=P.song;const end=P.region?P.region[1]:song.steps.length-1;
+  while(P.li<=end&&song.steps[P.li].t<=P.lt){const s=song.steps[P.li];const ns=s.notes.filter(P.inHand);if(ns.length)IO.play(ns.map(n=>n.midi),Math.min(3,(ns[0].end-ns[0].t)/P.speed+.1),.55);P.cur=P.li;$('plPos').value=P.li;P.li++;if(P.view!=='fall')P.renderLearn();else{const st=song.steps[P.cur];$('plBar').textContent='Bar '+(st.bar+1)}}
+  if(P.view==='sheet')P.vt=P.lt;else P.vt=P.lt;
+  if(P.li>end&&P.lt>song.steps[end].t+2)P.stopListen()};
+
+/* ---------- chords tab ---------- */
+P.keyView=null;
+P.renderChordsTab=function(){const song=P.song,k=P.keyView||song.key;const box=$('pl-chords');
+  const ch=song.chords;const curC=KR.chordAt(song,song.steps[P.cur].t);
+  const uniq=[];ch.forEach(c=>{if(!uniq.some(u=>u.sym===c.sym))uniq.push(c)});
+  const counts={};ch.forEach(c=>counts[c.sym]=(counts[c.sym]||0)+1);
+  let bars='';let lastBar=-1;
+  ch.forEach((c,i)=>{const nb=c.bar!==lastBar;lastBar=c.bar;bars+=`<button class="pchip ${c===curC?'on':''}" data-ci="${i}">${nb?`<i>${c.bar+1}</i>`:''}<b>${esc(c.sym)}</b><span>${esc(c.rn)}</span></button>`});
+  const dia=KR.diatonic(k.sf,k.mi,P.sev);
+  const keyOpts=KR.ALL_KEYS.map(x=>`<option value="${x.sf},${x.mi}" ${x.sf===k.sf&&x.mi===k.mi?'selected':''}>${KR.keyName(x.sf,x.mi)}</option>`).join('');
+  box.innerHTML=`
+  <div class="keyhead"><div><small>This piece is in</small><h3>${esc(KR.keyName(song.key.sf,song.key.mi))}</h3><p>${Math.abs(song.key.sf)} ${song.key.sf<0?'flat':'sharp'}${Math.abs(song.key.sf)===1?'':'s'} · ${uniq.length} different chords · tap any chord to learn it</p></div></div>
+  <h4>The song's chords, in order</h4>
+  <div class="lane" id="lane">${bars||'<p class="mute">No chords found.</p>'}</div>
+  <h4>Most used</h4>
+  <div class="cgrid">${uniq.sort((a,b)=>counts[b.sym]-counts[a.sym]).slice(0,8).map(c=>P.chordCard(c.root,c.id,c.key.sf,song.key,counts[c.sym]+'×',c.bass)).join('')}</div>
+  <div class="row between"><h4>Chords in ${esc(KR.keyName(k.sf,k.mi))}</h4><div class="seg sm" id="sevSeg"><button class="${P.sev?'':'on'}" data-s="0">Triads</button><button class="${P.sev?'on':''}" data-s="1">7ths</button></div></div>
+  <label class="keysel">See them in another key <select id="keyPick">${keyOpts}</select></label>
+  <div class="cgrid">${dia.map(c=>P.chordCard(c.root,c.id,k.sf,k)).join('')}</div>
+  <h4>Spice chords for ${esc(KR.keyShort(k.sf,k.mi))}</h4><p class="mute">Borrowed from outside the key. These make improvising sound "pro".</p>
+  <div class="cgrid">${KR.spiceChords(k.sf,k.mi).map(c=>P.chordCard(c.root,c.id,k.sf,k,null,null,c.why)).join('')}</div>
+  <h4>Progressions to practise in ${esc(KR.keyShort(k.sf,k.mi))}</h4>
+  <div class="progs">${KR.PROGRESSIONS.map((p,i)=>{const t=KR.tonicPc(k.sf,k.mi)+(k.mi?3:0);const chs=p.deg.map(([iv,id])=>({root:(t+iv)%12,id}));return `<button class="prog" data-pi="${i}"><b>${esc(p.name)}</b><span>${chs.map(c=>esc(KR.chordSym(c.root,c.id,k.sf))).join(' → ')}</span><small>${esc(p.note)}</small></button>`}).join('')}</div>`;
+  const lane=$('lane');const on=lane.querySelector('.on');if(on)lane.scrollLeft=on.offsetLeft-lane.clientWidth/2;
+  lane.onclick=e=>{const b=e.target.closest('[data-ci]');if(!b)return;const c=ch[+b.dataset.ci];KR.chordSheet(c.root,c.id,{key:song.key,bass:c.bass,sf:c.key.sf,where:`Bar ${c.bar+1}`,jump:()=>{const st=song.steps.find(s=>s.t>=c.t-1e-3);if(st){P.setTab('learn');P.go(st.i)}}})};
+  box.querySelectorAll('.ccard').forEach(b=>b.onclick=()=>KR.chordSheet(+b.dataset.r,b.dataset.id,{key:JSON.parse(b.dataset.k),sf:+b.dataset.sf,why:b.dataset.why||''}));
+  $('sevSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;P.sev=b.dataset.s==='1';P.renderChordsTab()};
+  $('keyPick').onchange=e=>{const [sf,mi]=e.target.value.split(',').map(Number);P.keyView={sf,mi};P.renderChordsTab()};
+  box.querySelectorAll('.prog').forEach(b=>b.onclick=()=>{const p=KR.PROGRESSIONS[+b.dataset.pi];const t=KR.tonicPc(k.sf,k.mi)+(k.mi?3:0);let d=0;p.deg.forEach(([iv,id])=>{IO.play(KR.voicing((t+iv)%12,id),.95,.5,d);d+=1})});
+};
+P.chordCard=function(root,id,sf,key,badge,bass,why){const v=KR.voicing(root,id);const sym=KR.chordSym(root,id,sf,bass);const rn=key?KR.roman(root,id,key.sf,key.mi):'';
+  return `<button class="ccard" data-r="${root}" data-id="${id}" data-sf="${sf}" data-k='${JSON.stringify(key||{sf,mi:0})}' ${why?`data-why="${esc(why)}"`:''}><div class="ct"><b>${esc(sym)}</b><span>${esc(rn)}</span>${badge?`<em>${esc(badge)}</em>`:''}</div>${KR.miniKeys(v,{sf,width:'100%',span:24})}<small>${esc(KR.chordById(id).name)}</small></button>`};
+
+/* ---------- improvise ---------- */
+P.impPlaying=false;P.impScale=store.get('impScale','key');P.backing=store.get('backing','chords');P.impStats={inn:0,tot:0};
+P.renderImp=function(){const song=P.song;const t=P.impT;const c=KR.chordAt(song,t);const idx=c?song.chords.indexOf(c):-1;const nx=song.chords[idx+1];const k=c?c.key:song.key;
+  const kkey=song.key;
+  $('impNow').innerHTML=c?`<small>Now</small><b>${esc(c.sym)}</b><span>${esc(c.rn)} · ${esc(KR.chordById(c.id).name)}</span>`:'<small>Now</small><b>—</b>';
+  $('impNext').innerHTML=nx?`<small>Next</small><b>${esc(nx.sym)}</b><span>${esc(nx.rn)}</span>`:'';
+  $('impKey').textContent='Key: '+KR.keyName(kkey.sf,kkey.mi);
+  const scale=P.impScale==='pent'?KR.pentatonic(kkey.sf,kkey.mi):P.impScale==='blues'?KR.blues(kkey.sf,kkey.mi):P.impScale==='chord'?[]:KR.scalePcs(kkey.sf,kkey.mi);
+  const tones=c?KR.chordNotes(c.root,c.id):[];
+  P.impSets={scale,tones};
+  const kbw=$('impKb').clientWidth||360;const r=KR.fitRange([55,79],kbw,15);P.ikb.setRange(r[0],r[1]);
+  const marks={},labels={};for(let m=r[0];m<=r[1];m++){const pc=m%12;if(tones.includes(pc)){marks[m]='k-fit';labels[m]=KR.pcName(pc,k.sf)}else if(scale.includes(pc))marks[m]='k-scale'}
+  if(c){const rootM=[...Array(r[1]-r[0]+1)].map((_,i)=>r[0]+i).filter(m=>m%12===c.root);rootM.forEach(m=>marks[m]='k-fit k-root')}
+  P.ikb.render(marks,labels);
+  $('impTip').textContent=c?(P.impScale==='chord'?'Only chord tones are lit. Target these on strong beats.':'Dark purple = notes of '+c.sym+' (safest). Light purple = '+({key:'the key scale',pent:'the pentatonic scale (can\'t-miss notes)',blues:'the blues scale'}[P.impScale]||'')+'.'):'';
+  const st=P.impStats;$('impScore').textContent=st.tot?`${Math.round(100*st.inn/st.tot)}% of your notes fit`:'';
+  /* mini progression strip */
+  const strip=song.chords.slice(Math.max(0,idx-1),idx+6).map(x=>`<span class="${x===c?'on':''}">${esc(x.sym)}</span>`).join('');$('impStrip').innerHTML=strip;
+  $('impPos').max=Math.ceil(song.dur);$('impPos').value=t;$('impPlay').textContent=P.impPlaying?'Pause':'Play';
+  document.querySelectorAll('#impScaleSeg button').forEach(b=>b.classList.toggle('on',b.dataset.s===P.impScale));
+  document.querySelectorAll('#impBackSeg button').forEach(b=>b.classList.toggle('on',b.dataset.b===P.backing));};
+P.impNote=function(m){const s=P.impSets||{scale:[],tones:[]};const pc=m%12;const fit=s.tones.includes(pc)||s.scale.includes(pc);P.impStats.tot++;if(fit)P.impStats.inn++;
+  P.ikb.flash(m,fit?'k-ok':'k-bad');$('impScore').textContent=`${Math.round(100*P.impStats.inn/P.impStats.tot)}% of your notes fit`};
+P.impPlay=function(){if(P.impPlaying)return P.stopImp();IO.ctx();P.impPlaying=true;P.impLastChord=null;P.impSi=P.song.steps.findIndex(s=>s.t>=P.impT);if(P.impSi<0)P.impSi=0;P.renderImp()};
+P.stopImp=function(){if(!P.impPlaying)return;P.impPlaying=false;IO.allOff();$('impPlay')&&($('impPlay').textContent='Play')};
+P.impTick=function(dt){const sp=+$('impSpeed').value;P.impT+=dt*sp;const song=P.song;
+  if(P.backing==='full'){while(P.impSi<song.steps.length&&song.steps[P.impSi].t<=P.impT){const s=song.steps[P.impSi];IO.play(s.notes.map(n=>n.midi),Math.min(3,(s.notes[0].end-s.notes[0].t)/sp+.1),.5);P.impSi++}}
+  const c=KR.chordAt(song,P.impT);
+  if(c!==P.impLastChord){P.impLastChord=c;if(c&&P.backing==='chords'){const v=KR.voicing(c.root,c.id);IO.play([36+c.root+(c.root>7?0:12)].concat(v),Math.min(4,(c.end-c.t)/sp),.42)}P.renderImp()}
+  else if(Math.random()<.05)$('impPos').value=P.impT;
+  if(P.impT>song.dur+1){P.stopImp();P.impT=0}};
+
+/* ---------- build DOM bindings ---------- */
+P.init=function(){
+  P.kb=new KR.Keyboard($('plKb'),m=>{IO.noteOn(m,.6);setTimeout(()=>IO.noteOff(m),400);IO.emit(m,'tap')});
+  P.ikb=new KR.Keyboard($('impKb'),m=>{IO.noteOn(m,.6);setTimeout(()=>IO.noteOff(m),400);IO.emit(m,'tap')});
+  P.fall=new KR.Falling($('plFall'));
+  $('plBack').onclick=P.close;
+  $('plTabs').onclick=e=>{const b=e.target.closest('button');if(b)P.setTab(b.dataset.t)};
+  $('plView').onclick=e=>{const b=e.target.closest('button');if(!b)return;P.view=b.dataset.v;store.set('view',P.view);P.renderLearn()};
+  $('plPrev').onclick=()=>{P.stopListen();P.go(P.cur-1);P.vt=P.song.steps[P.cur].t};
+  $('plNext').onclick=()=>{P.stopListen();P.miss++;P.combo=0;P.go(P.cur+1)};
+  $('plListen').onclick=P.listen;
+  $('plHint').onclick=()=>{P.hintUntil=performance.now()+3000;const s=P.song.steps[P.cur];IO.play(s.notes.filter(P.inHand).map(n=>n.midi),1,.5);P.renderLearn();setTimeout(()=>P.renderLearn(),3100)};
+  $('plPos').oninput=e=>{P.stopListen();P.go(+e.target.value);P.vt=P.song.steps[P.cur].t-1};
+  $('plHands').onchange=e=>{P.hand=e.target.value;P.go(P.cur)};
+  $('plSpeed').value=String(P.speed);$('plSpeed').onchange=e=>{P.speed=+e.target.value;store.set('speed',P.speed)};
+  $('plLoop').onclick=()=>{if(P.region&&!P.meta.bars){P.region=null;$('plLoop').classList.remove('on');KR.toast('Loop off');return}
+    const b=P.song.steps[P.cur].bar;const st=P.song.steps.filter(s=>s.bar>=b&&s.bar<=b+3);if(!st.length)return;P.region=[st[0].i,st[st.length-1].i];$('plLoop').classList.add('on');KR.toast(`Looping bars ${b+1}–${b+4}`);P.resetStats();P.go(P.region[0])};
+  $('plHelp').onclick=()=>{if(S.help==='auto'){P.helpLvl=(P.helpLvl+1)%3;store.set('helpLvl',P.helpLvl)}else{S.help=String((+S.help+1)%3);store.set('help',S.help)}P.renderLearn()};
+  $('impPlay').onclick=P.impPlay;
+  $('impPos').oninput=e=>{P.impT=+e.target.value;P.impLastChord=null;P.impSi=P.song.steps.findIndex(s=>s.t>=P.impT);P.renderImp()};
+  $('impScaleSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;P.impScale=b.dataset.s;store.set('impScale',P.impScale);P.renderImp()};
+  $('impBackSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;P.backing=b.dataset.b;store.set('backing',P.backing);IO.allOff();P.renderImp()};
+  $('impNow').onclick=()=>{const c=KR.chordAt(P.song,P.impT);if(c)KR.chordSheet(c.root,c.id,{key:P.song.key,sf:c.key.sf,bass:c.bass})};
+  $('impNext').onclick=()=>{const c=KR.chordAt(P.song,P.impT);const i=P.song.chords.indexOf(c);const n=P.song.chords[i+1];if(n)KR.chordSheet(n.root,n.id,{key:P.song.key,sf:n.key.sf,bass:n.bass})};
+  new ResizeObserver(()=>{if(P.song&&KR.screen==='player'){P.kbRange=null;if(P.tab==='learn')P.renderLearn();if(P.tab==='imp')P.renderImp()}}).observe($('player'));
+};
+})();
