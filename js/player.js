@@ -13,11 +13,14 @@ P.open=function(song,meta){P.song=song;P.cp.t=0;P.cp.playing=false;P.meta=meta||
   P.resetStats();P.helpLvl=S.help==='auto'?(meta&&meta.helpStart!=null?meta.helpStart:(store.get('helpLvl',0))):+S.help;
   $('plTitle').textContent=P.meta.title||'Untitled';$('plSub').textContent=(P.meta.sub||'')+(song.key?' · '+KR.keyName(song.key.sf,song.key.mi):'');
   $('plPos').max=song.steps.length-1;P.kbRange=null;
+  P.restore={view:P.view,backing:P.backing,impScale:P.impScale,hand:P.hand};P.hand='both';$('plHands').value='both';
+  if(P.meta.view)P.view=P.meta.view;if(P.meta.backing)P.backing=P.meta.backing;
+  P.impGoal=P.meta.impGoal?{...P.meta.impGoal,hist:[]}:null;if(P.impGoal&&P.impGoal.scale)P.impScale=P.impGoal.scale;P.impStats={inn:0,tot:0};P.impT=0;
   KR.show('player');P.setTab(meta&&meta.tab||'learn');P.go(P.cur,true);P.vt=song.steps[P.cur].t-1.2;
   P.loop();KR.recent(P.meta);
 };
 P.resetStats=function(){P.combo=0;P.maxCombo=0;P.hits=0;P.miss=0;P.stepMiss=0;P.startedAt=performance.now()};
-P.close=function(){P.stopListen();P.stopImp();P.stopCp();P.cp.t=0;P.save();cancelAnimationFrame(P.raf);P.song=null;IO.setTargets([]);IO.allOff();
+P.close=function(){P.stopListen();P.stopImp();P.stopCp();P.cp.t=0;if(P.restore){P.view=P.restore.view;P.backing=P.restore.backing;P.impScale=P.restore.impScale;P.restore=null}P.impGoal=null;P.save();cancelAnimationFrame(P.raf);P.song=null;IO.setTargets([]);IO.allOff();
   if(P.meta&&P.meta.onClose)P.meta.onClose();else KR.show('home')};
 P.save=function(){if(!P.song||!P.meta||!P.meta.id||P.meta.noSave)return;const p=store.get('songProg',{});const n=P.song.steps.length;
   const old=p[P.meta.id]||{};p[P.meta.id]={step:P.cur,pct:Math.max(old.pct||0,Math.round(100*P.cur/Math.max(1,n-1))),title:P.meta.title,at:Date.now()};store.set('songProg',p)};
@@ -44,7 +47,7 @@ P.go=function(i,quiet){const song=P.song,N=song.steps.length;const lo=P.region?P
 P.lvl=()=>performance.now()<(P.hintUntil||0)?0:(S.help==='auto'?P.helpLvl:+S.help);
 
 /* ---------- input ---------- */
-IO.on(function(m,src){if(!P.song||KR.screen!=='player')return;
+IO.on(function(m,src){if(!P.song||KR.screen!=='player'||$('modal').classList.contains('on')||$('sheet').classList.contains('on'))return;
   if(P.tab==='imp')return P.impNote(m);
   if(P.tab!=='learn'||P.listening)return;
   const s=P.song.steps[P.cur],T=P.targets();
@@ -70,9 +73,14 @@ P.autoHelp=function(clean){if(S.help!=='auto')return;P._win=(P._win||[]).concat(
   if(r.length>=24&&r.filter(Boolean).length/r.length>=.9&&P.helpLvl<2){P.helpLvl++;P._win=[];store.set('helpLvl',P.helpLvl);KR.toast(P.helpLvl===1?'Level up! Note names are hidden. Read them from the score.':'Reading pro! Keyboard hints hidden. Score only.');IO.fx('level')}
   else if(r.length>=12&&r.filter(Boolean).length/r.length<.5&&P.helpLvl>0){P.helpLvl--;P._win=[];store.set('helpLvl',P.helpLvl);KR.toast('Bringing a helper back for a moment.')}};
 P.finish=function(){const acc=Math.round(100*P.hits/Math.max(1,P.hits+P.miss));const stars=acc>=95?3:acc>=80?2:1;P.save();
-  const xp=Math.round(10+P.hits*.5+(stars*10));KR.Game&&KR.Game.addXp(xp,'song');
+  const pass=P.meta.passAcc||0;const passed=acc>=pass;
+  const xp=Math.round((passed?10:4)+P.hits*.5+(passed?stars*10:0));KR.Game&&KR.Game.addXp(xp,'song');
   if(P.meta&&P.meta.onDone)P.meta.onDone({acc,stars,maxCombo:P.maxCombo,xp});
-  KR.celebrate({title:P.region?'Section complete!':'Piece complete!',acc,stars,combo:P.maxCombo,xp,again:()=>{P.resetStats();P.go(P.region?P.region[0]:0)},next:()=>P.close()})};
+  P.celebrate(acc,passed?stars:0,xp,passed?(P.region?'Section complete!':'Piece complete!'):`${acc}%: you need ${pass}% to pass`)};
+P.celebrate=function(acc,stars,xp,title){const m=P.meta;const again=m.again?()=>{P.close0();m.again()}:()=>{P.resetStats();if(P.impGoal){P.impGoal.hist=[];P.impStats={inn:0,tot:0}}P.go(P.region?P.region[0]:0)};
+  KR.celebrate({title,acc,stars,combo:P.maxCombo,xp,again,againLabel:m.againLabel,map:m.onNext?()=>P.close():null,next:m.onNext&&stars>0&&m.hasNext!==false?()=>{P.close0();m.onNext()}:()=>P.close(),nextLabel:m.onNext&&stars>0?'Next lesson':'Continue'})};
+/* close without returning to the map */
+P.close0=function(){const oc=P.meta.onClose;P.meta.onClose=()=>{};P.close();P.meta.onClose=oc};
 
 /* ---------- learn rendering ---------- */
 P.renderLearn=function(){if(!P.song||P.tab!=='learn')return;const song=P.song,s=song.steps[P.cur],lvl=P.lvl();
@@ -196,14 +204,19 @@ P.renderImp=function(){const song=P.song;const t=P.impT;const c=KR.chordAt(song,
   if(c){const rootM=[...Array(r[1]-r[0]+1)].map((_,i)=>r[0]+i).filter(m=>m%12===c.root);rootM.forEach(m=>marks[m]='k-fit k-root')}
   P.ikb.render(marks,labels);
   $('impTip').textContent=c?(P.impScale==='chord'?'Only chord tones are lit. Target these on strong beats.':'Dark purple = notes of '+c.sym+' (safest). Light purple = '+({key:'the key scale',pent:'the pentatonic scale (can\'t-miss notes)',blues:'the blues scale'}[P.impScale]||'')+'.'):'';
-  const st=P.impStats;$('impScore').textContent=st.tot?`${Math.round(100*st.inn/st.tot)}% of your notes fit`:'';
+  const st=P.impStats;if(P.impGoal){if(!P.impGoal.hist.length)$('impScore').textContent=`Goal: play ${P.impGoal.n} notes where ${Math.round(P.impGoal.fit*100)}% fit the music. Press Play and go!`}else $('impScore').textContent=st.tot?`${Math.round(100*st.inn/st.tot)}% of your notes fit`:'';
   /* mini progression strip */
   const strip=song.chords.slice(Math.max(0,idx-1),idx+6).map(x=>`<span class="${x===c?'on':''}">${esc(x.sym)}</span>`).join('');$('impStrip').innerHTML=strip;
   $('impPos').max=Math.ceil(song.dur);$('impPos').value=t;$('impPlay').textContent=P.impPlaying?'Pause':'Play';
   document.querySelectorAll('#impScaleSeg button').forEach(b=>b.classList.toggle('on',b.dataset.s===P.impScale));
   document.querySelectorAll('#impBackSeg button').forEach(b=>b.classList.toggle('on',b.dataset.b===P.backing));};
 P.impNote=function(m){const s=P.impSets||{scale:[],tones:[]};const pc=m%12;const fit=s.tones.includes(pc)||s.scale.includes(pc);P.impStats.tot++;if(fit)P.impStats.inn++;
-  P.ikb.flash(m,fit?'k-ok':'k-bad');$('impScore').textContent=`${Math.round(100*P.impStats.inn/P.impStats.tot)}% of your notes fit`};
+  P.ikb.flash(m,fit?'k-ok':'k-bad');
+  if(P.impGoal){const G=P.impGoal;G.hist.push(fit);if(G.hist.length>G.n)G.hist.shift();const r=G.hist.filter(Boolean).length/G.hist.length;
+    $('impScore').textContent=`Goal: ${Math.min(G.hist.length,G.n)}/${G.n} notes · ${Math.round(r*100)}% fit (need ${Math.round(G.fit*100)}%)`;
+    if(G.hist.length>=G.n&&r>=G.fit&&!G.done){G.done=true;P.stopImp();const acc=Math.round(r*100);const stars=acc>=95?3:acc>=85?2:1;const xp=20+Math.round(G.n/2);KR.Game.addXp(xp,'improv');
+      if(P.meta.onDone)P.meta.onDone({acc:100,stars,xp});P.celebrate(acc,stars,xp,'Great improvising!')}return}
+  $('impScore').textContent=`${Math.round(100*P.impStats.inn/P.impStats.tot)}% of your notes fit`};
 P.impPlay=function(){if(P.impPlaying)return P.stopImp();IO.ctx();P.impPlaying=true;P.impLastChord=null;P.impSi=P.song.steps.findIndex(s=>s.t>=P.impT);if(P.impSi<0)P.impSi=0;P.renderImp()};
 P.stopImp=function(){if(!P.impPlaying)return;P.impPlaying=false;IO.allOff();$('impPlay')&&($('impPlay').textContent='Play')};
 P.impTick=function(dt){const sp=+$('impSpeed').value;P.impT+=dt*sp;const song=P.song;

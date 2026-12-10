@@ -5,7 +5,7 @@ KR.screen='home';
 KR.show=function(id){['home','player','lesson','drill'].forEach(s=>$(s).classList.toggle('hide',s!==id));KR.screen=id;window.scrollTo(0,0);if(id==='home')KR.renderStats()};
 KR.dark=()=>{const t=document.documentElement.dataset.theme;return t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)};
 KR.toast=function(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2300)};
-KR.modal=function(html,btns){const m=$('modal');$('modalBody').innerHTML=html;const f=$('modalBtns');f.innerHTML='';(btns||[['OK',()=>{}]]).forEach(([t,fn],i)=>{const b=document.createElement('button');b.textContent=t;b.className=i===btns.length-1?'primary':'';b.onclick=()=>{m.classList.remove('on');fn&&fn()};f.appendChild(b)});m.classList.add('on')};
+KR.modal=function(html,btns){KR._noteModal=false;const m=$('modal');$('modalBody').innerHTML=html;const f=$('modalBtns');f.innerHTML='';(btns||[['OK',()=>{}]]).forEach(([t,fn],i)=>{const b=document.createElement('button');b.textContent=t;b.className=i===btns.length-1?'primary':'';b.onclick=()=>{m.classList.remove('on');fn&&fn()};f.appendChild(b)});m.classList.add('on')};
 
 /* ---------- settings ---------- */
 const S=KR.S;
@@ -149,10 +149,14 @@ KR.celebrate=function(r){IO.fx('done');confetti(r.stars===3?180:90);
   const html=`<div class="cele"><div class="stars">${[1,2,3].map(i=>`<span class="${i<=r.stars?'on':''}" style="animation-delay:${.15+i*.18}s">★</span>`).join('')}</div><h2>${esc(r.title)}</h2>
   <div class="cstats"><div><b class="count" data-to="${r.xp}">0</b><small>XP earned</small></div><div><b>${r.acc}%</b><small>accuracy</small></div><div><b>${r.combo}</b><small>best streak</small></div></div>
   ${streakUp?`<p class="streakmsg">🔥 ${G.st.streak}-day streak!${G.st.streak>=3?' Keep it alive tomorrow.':''}</p>`:''}${goal?'<p class="streakmsg goalmsg">Daily goal complete!</p>':''}</div>`;
-  const btns=[];if(r.again)btns.push(['Practise again',r.again]);btns.push([r.nextLabel||'Continue',()=>{r.next&&r.next();if(lvUp)setTimeout(()=>levelUp(lvUp),250)}]);
-  KR.modal(html,btns);
+  const after=()=>{if(lvUp)setTimeout(()=>levelUp(lvUp),250);else if(KR._pendingCert)setTimeout(cert,250)};
+  const btns=[];if(r.again)btns.push([r.againLabel||'Practise again',()=>{r.again();after()}]);if(r.map)btns.push(['Course map',()=>{r.map();after()}]);btns.push([r.nextLabel||'Continue',()=>{r.next&&r.next();after()}]);
+  KR.modal(html,btns);KR._noteModal=true;KR._noteOkAt=performance.now()+1500;
   const el=document.querySelector('#modalBody .count');if(el){const to=+el.dataset.to;let v=0;const st=performance.now();const f=now=>{const p=Math.min(1,(now-st)/900);v=Math.round(to*(1-Math.pow(1-p,3)));el.textContent='+'+v;if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)}};
-function levelUp(l){IO.fx('level');confetti(220);KR.modal(`<div class="cele"><div class="bigbadge">${l}</div><h2>Level up!</h2><p>You are now a <b>${esc(G.title(l))}</b>.</p></div>`,[['Awesome',()=>{}]])}
+function levelUp(l){IO.fx('level');confetti(220);KR.modal(`<div class="cele"><div class="bigbadge">${l}</div><h2>Level up!</h2><p>You are now a <b>${esc(G.title(l))}</b>.</p></div>`,[['Awesome',()=>{if(KR._pendingCert)setTimeout(cert,250)}]]);KR._noteModal=true;KR._noteOkAt=performance.now()+1200}
+function cert(){const g=KR._pendingCert;KR._pendingCert=0;if(!g)return;IO.fx('level');confetti(260);KR.modal(`<div class="cele"><div class="bigbadge">🏅</div><h2>Grade ${g} certificate!</h2><p>You passed the Grade ${g} exam.${g<8?` <b>Grade ${g+1}</b> is now unlocked.`:' You have finished every grade. Maestro!'}</p></div>`,[['Onward',()=>{KR.courseGrade=Math.min(8,g+1);KR.renderCourse&&KR.renderCourse()}]]);KR._noteModal=true;KR._noteOkAt=performance.now()+1500}
+/* a note on the piano presses the main button of any pop-up */
+IO.on((m,src)=>{if(src==='tap'||!KR._noteModal||!$('modal').classList.contains('on')||performance.now()<(KR._noteOkAt||0))return;const bs=$('modalBtns').querySelectorAll('button');if(bs.length){KR._noteOkAt=performance.now()+800;bs[bs.length-1].click()}});
 function confetti(n){const c=$('confetti'),x=c.getContext('2d');const W=c.width=innerWidth,H=c.height=innerHeight;const cols=['#ff5a36','#e64980','#7048e8','#12b886','#fab005','#228be6'];
   const ps=[...Array(n)].map(()=>({x:W/2+(Math.random()-.5)*W*.3,y:H*.35,vx:(Math.random()-.5)*14,vy:-Math.random()*16-4,r:Math.random()*6+4,c:cols[Math.floor(Math.random()*cols.length)],a:Math.random()*6,va:(Math.random()-.5)*.3}));
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;

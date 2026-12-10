@@ -25,8 +25,11 @@ const SONGS={
  odeL:{title:'Ode to Joy (left hand)',sub:'Beethoven · left hand in bass clef',num:4,bpm:92,sf:0,lh:'E3 E3 F3 G3 G3 F3 E3 D3 C3 C3 D3 E3 E3/1.5 D3/.5 D3/2 E3 E3 F3 G3 G3 F3 E3 D3 C3 C3 D3 E3 D3/1.5 C3/.5 C3/2'},
  odeB:{title:'Ode to Joy (hands together)',sub:'Beethoven · both hands',num:4,bpm:88,sf:0,rh:'E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4/1.5 D4/.5 D4/2 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4/1.5 C4/.5 C4/2',lh:'C3/4 G2/4 C3/4 G2/4 C3/4 G2/4 C3/2 G2/2 C3/4'},
  canon:{title:'Canon (melody & bass)',sub:'Pachelbel · arranged in C',num:4,bpm:72,sf:0,rh:'E5/2 D5/2 C5/2 B4/2 A4/2 G4/2 A4/2 B4/2 C5/2 B4/2 A4/2 G4/2 F4/2 E4/2 F4/2 D4/2',lh:'C3/2 G2/2 A2/2 E2/2 F2/2 C3/2 F2/2 G2/2 C3/2 G2/2 A2/2 E2/2 F2/2 C3/2 F2/2 G2/2'},
- elise:{title:'Für Elise (opening)',sub:'Beethoven · right hand',num:3,den:8,bpm:120,sf:0,mi:1,pick:.5,rh:'E5/.5 D#5/.5 E5/.5 D#5/.5 E5/.5 B4/.5 D5/.5 C5/.5 A4/1 r/.5 C4/.5 E4/.5 A4/.5 B4/1 r/.5 E4/.5 G#4/.5 B4/.5 C5/1 r/.5 E4/.5 E5/.5 D#5/.5 E5/.5 D#5/.5 E5/.5 B4/.5 D5/.5 C5/.5 A4/1 r/.5 C4/.5 E4/.5 A4/.5 B4/1 r/.5 E4/.5 C5/.5 B4/.5 A4/3'},
+ elise:{title:'Für Elise (opening)',sub:'Beethoven · right hand',num:3,den:8,bpm:66,sf:0,mi:1,pick:.5,rh:'E5/.25 D#5/.25 E5/.25 D#5/.25 E5/.25 B4/.25 D5/.25 C5/.25 A4/.5 r/.25 C4/.25 E4/.25 A4/.25 B4/.5 r/.25 E4/.25 G#4/.25 B4/.25 C5/.5 r/.25 E4/.25 E5/.25 D#5/.25 E5/.25 D#5/.25 E5/.25 B4/.25 D5/.25 C5/.25 A4/.5 r/.25 C4/.25 E4/.25 A4/.25 B4/.5 r/.25 E4/.25 C5/.25 B4/.25 A4/1.5'},
  minuet:{title:'Minuet in G',sub:'Petzold (Bach notebook) · simplified left hand',num:3,bpm:112,sf:1,rh:'D5 G4/.5 A4/.5 B4/.5 C5/.5 D5 G4 G4 E5 C5/.5 D5/.5 E5/.5 F#5/.5 G5 G4 G4 C5 D5/.5 C5/.5 B4/.5 A4/.5 B4 C5/.5 B4/.5 A4/.5 G4/.5 F#4 G4/.5 A4/.5 B4/.5 G4/.5 A4/3',lh:'G3/3 B3/3 C4/3 B3/3 A3/3 G3/3 D4/3 D3/3'},
+ jingle:{title:'Jingle Bells',sub:'Pierpont · both hands',num:4,bpm:104,sf:0,rh:'E4 E4 E4/2 E4 E4 E4/2 E4 G4 C4/1.5 D4/.5 E4/4 F4 F4 F4/1.5 F4/.5 F4 E4 E4 E4/.5 E4/.5 E4 D4 D4 E4 D4/2 G4/2 E4 E4 E4/2 E4 E4 E4/2 E4 G4 C4/1.5 D4/.5 E4/4 F4 F4 F4 F4 F4 E4 E4 E4/.5 E4/.5 G4 G4 F4 D4 C4/4',lh:'C3/4 C3/4 C3/4 C3/4 F2/4 C3/4 G2/4 G2/4 C3/4 C3/4 C3/4 C3/4 F2/4 C3/4 G2/4 C3/4'},
+ saints:{title:'When the Saints Go Marching In',sub:'Traditional · both hands',num:4,bpm:112,sf:0,rh:'r/1 C4 E4 F4 G4/4 r/1 C4 E4 F4 G4/4 r/1 C4 E4 F4 G4/2 E4/2 C4/2 E4/2 D4/4 r/1 E4 E4 D4 C4/3 C4 E4/2 G4/2 G4 F4/3 r/1 E4 F4 G4 E4/2 C4/2 D4/2 D4/2 C4/4',lh:'r/4 C3/4 C3/4 C3/4 C3/4 C3/4 C3/4 G2/4 C3/4 C3/4 C3/4 F2/4 C3/4 C3/4 G2/4 C3/4'},
+ greensleeves:{title:'Greensleeves',sub:'Traditional English · both hands',num:3,bpm:96,sf:0,mi:1,pick:1,rh:'A4/1 C5/2 D5/1 E5/1.5 F5/.5 E5/1 D5/2 B4/1 G4/1.5 A4/.5 B4/1 C5/2 A4/1 A4/1.5 G#4/.5 A4/1 B4/2 G#4/1 E4/2 A4/1 C5/2 D5/1 E5/1.5 F5/.5 E5/1 D5/2 B4/1 G4/1.5 A4/.5 B4/1 C5/1.5 B4/.5 A4/1 G#4/1.5 F#4/.5 G#4/1 A4/2',lh:'r/1 A2/3 A2/3 G2/3 E2/3 A2/3 F2/3 E2/3 E2/3 A2/3 C3/3 G2/3 E2/3 A2/3 E2/3 A2/2'},
  scaleC:{title:'C major scale',sub:'Up and down',num:4,bpm:90,sf:0,rh:'C4 D4 E4 F4 G4 A4 B4 C5 C5 B4 A4 G4 F4 E4 D4 C4/4'},
  scaleG:{title:'G major scale',sub:'Watch the F♯',num:4,bpm:90,sf:1,rh:'G4 A4 B4 C5 D5 E5 F#5 G5 G5 F#5 E5 D5 C5 B4 A4 G4/4'},
  i_iv_v:{title:'I – IV – V – I in C',sub:'Your first chord progression',num:4,bpm:70,sf:0,rh:'C4+E4+G4/4 C4+F4+A4/4 B3+D4+G4/4 C4+E4+G4/4',lh:'C3/4 F2/4 G2/4 C3/4'},
@@ -266,8 +269,6 @@ KR.COURSE=[
   {t:'info',h:'The right pedal',p:'The <b>sustain pedal</b> lets notes ring after you lift your fingers. Change it when the harmony changes: <b>lift and press again right after</b> the new chord (a "legato pedal"). Written as <b>Ped.</b> and <b>*</b>, or a line under the bass staff.'},
   {t:'mc',q:'When do you usually change the pedal?',opts:['Every note','When the chord changes','Never'],a:1,why:'Changing with the harmony keeps it ringing without getting muddy.'},
  ]},
- {id:'u10s',title:'Satie · Gymnopédie No. 1',lib:'gymno',kind:'song',help:1},
- {id:'u10b',title:'Joplin · The Entertainer',lib:'entertainer',kind:'bonus',help:1},
 ]},
 {id:'u11',title:'Minor keys & 7th chords',sub:'Darker colours',color:'#5c7cfa',lessons:[
  {id:'u11l1',title:'Relative minor',steps:[
@@ -282,10 +283,10 @@ KR.COURSE=[
   {t:'info',h:'C♯ minor',p:'The Moonlight Sonata is in <b>C♯ minor</b>: four sharps (F♯ C♯ G♯ D♯). Every F, C, G and D is sharp unless a natural says otherwise.',fig:{staff:'C#4 E4 G#4',clef:'t',sf:4,names:true}},
   {t:'name',pool:'C#4 E4 G#4 F#4 D#4 B3 A3',clef:'t',sf:4,n:7,full:true},
  ]},
- {id:'u11s',title:'Beethoven · Moonlight Sonata',lib:'moon',kind:'song',help:1},
- {id:'u11b',title:'Mozart · Rondo alla Turca',lib:'turca',kind:'bonus',help:1},
 ]},
-{id:'u12',title:'Finale: Clair de Lune',sub:'Five flats, 9/8, pure magic',color:'#3b5bdb',lessons:[
+];
+KR.COURSE.forEach(u=>u.grade=0);
+const U12=[
  {id:'u12l1',title:'D♭ major',steps:[
   {t:'info',h:'Five flats',p:'Clair de Lune is in <b>D♭ major</b>: B♭ E♭ A♭ D♭ G♭. Almost every black key! Good news: D♭ major sits beautifully under the hand.',fig:{staff:'Db4 F4 Ab4 Db5',clef:'t',sf:-5,names:true}},
   {t:'keysig',keys:[-5,-4,-3,-2],mi:0,n:4},
@@ -301,38 +302,67 @@ KR.COURSE=[
   {t:'seq',notes:'Db4 F4 Ab4 Db5 Ab4 F4',clef:'t',sf:-5},
   {t:'seq',notes:'Gb3 Bb3 Db4 Gb4 Db4 Bb3',clef:'b',sf:-5},
  ]},
- {id:'u12s',title:'Debussy · Clair de Lune (bars 1–8)',lib:'clair',kind:'boss',help:1},
- {id:'u12f',title:'Clair de Lune · full piece',lib:'clairFull',kind:'boss',help:2},
- {id:'u12b',title:'Chopin · Nocturne Op. 9 No. 2',lib:'nocturne',kind:'bonus',help:1},
-]},
+ {id:'u12s',title:'Clair de Lune · bars 1–8',lib:'clair',kind:'boss',help:1},
+ {id:'u12f',title:'Clair de Lune · complete',lib:'clairFull',kind:'boss',help:2},
+ {id:'u12b',title:'Nocturne Op. 9 No. 2 · opening',lib:'nocturne',kind:'song',help:1},
 ];
+const EXTRA={
+ 1:[{at:0,l:{id:'g1jb',title:'Jingle Bells',song:'jingle',kind:'song',help:0}},{at:1,l:{id:'g1ws',title:'When the Saints Go Marching In',song:'saints',kind:'song',help:0}}],
+ 2:[{at:0,l:{id:'g2gs',title:'Greensleeves',song:'greensleeves',kind:'song',help:1}}],
+ 4:[{at:0,l:{id:'u10s',title:'Gymnopédie No. 1 · opening',lib:'gymno',kind:'song',help:1,sub:'Satie'}},{at:1,l:{id:'g4gym',title:'Gymnopédie No. 1 (complete)',lib2:'SatieE_gymnopedie_1_gymnopedie_1',bars:null,help:2,pass:75,kind:'song',sub:'Satie'}}],
+ 6:[{at:0,l:{id:'u11s',title:'Moonlight Sonata · opening',lib:'moon',kind:'song',help:1,sub:'Beethoven'}},{at:1,l:{id:'u10b',title:'The Entertainer · bars 1–12',lib:'entertainer',kind:'song',help:1,sub:'Joplin'}},{at:2,l:{id:'u11b',title:'Rondo alla Turca · bars 1–8',lib:'turca',kind:'song',help:1,sub:'Mozart'}}],
+ 7:U12.map((l,i)=>({at:i,l}))};
+KR.COURSE=KR.COURSE.concat(KR.buildGrades(EXTRA));
 /* drop lessons whose library piece is missing */
 const have=new Set((KR.LIBRARY||[]).map(x=>x[0]));
-KR.COURSE.forEach(u=>u.lessons=u.lessons.filter(l=>!l.lib||have.has(LIB[l.lib][0])||l.song));
+KR.COURSE.forEach(u=>{u.free=/u1$|u4$|u5$/.test(u.id)&&u.grade>0;u.lessons=u.lessons.filter(l=>(!l.lib||have.has(LIB[l.lib][0])||l.song)&&(!l.lib2||have.has(l.lib2)))});
 const ALL=[];KR.COURSE.forEach((u,ui)=>u.lessons.forEach(l=>{l.unit=u;ALL.push(l)}));
 
 /* =================== MAP =================== */
-G.unlocked=function(l){if(store.get('unlockAll',false))return true;const i=ALL.indexOf(l);if(i===0)return true;
-  for(let j=i-1;j>=0;j--){if(ALL[j].kind==='bonus')continue;return !!G.st.done[ALL[j].id]}return true};
-KR.renderCourse=function(){const box=$('courseMap');let h='';let firstOpen=null;
-  KR.COURSE.forEach((u,ui)=>{const done=u.lessons.filter(l=>G.st.done[l.id]).length;
-    h+=`<div class="unit" style="--uc:${u.color}"><div class="uhead"><small>Unit ${ui+1}</small><b>${esc(u.title)}</b><span>${esc(u.sub)}</span><div class="ubar"><i style="width:${100*done/u.lessons.length}%"></i></div></div><div class="path">`;
-    u.lessons.forEach((l,li)=>{const d=G.st.done[l.id],open=G.unlocked(l);const isNext=open&&!d&&!firstOpen&&l.kind!=='bonus';if(isNext)firstOpen=l;
+const nb=l=>l.kind!=='bonus';
+G.ratio=ls=>{ls=ls.filter(nb);return ls.length?ls.filter(l=>G.st.done[l.id]).length/ls.length:1};
+G.gradeLessons=g=>ALL.filter(l=>l.unit.grade===g);
+G.gradeOpen=g=>{if(g<=0||store.get('unlockAll',false))return true;const certs=G.st.certs||{};if(certs[g-1]||certs[g])return true;return G.gradeOpen(g-1)&&G.ratio(G.gradeLessons(g-1))>=.8};
+G.unlocked=function(l){if(store.get('unlockAll',false))return true;const g=l.unit.grade;
+  if(l.kind==='exam')return G.gradeOpen(g-1);
+  if(!G.gradeOpen(g))return false;
+  if(g===0){const fl=G.gradeLessons(0);const i=fl.indexOf(l);for(let j=i-1;j>=0;j--){if(!nb(fl[j]))continue;return !!G.st.done[fl[j].id]}return true}
+  const units=KR.COURSE.filter(u=>u.grade===g&&u.lessons[0]&&u.lessons[0].kind!=='exam');const ui=units.indexOf(l.unit);
+  if(ui>0&&G.ratio(units[ui-1].lessons)<.5)return false;
+  if(l.unit.free)return true;
+  const ls=l.unit.lessons;const i=ls.indexOf(l);for(let j=i-1;j>=0;j--){if(!nb(ls[j]))continue;return !!G.st.done[ls[j].id]}return true};
+const GNAME=g=>g===0?'Foundations':'Grade '+g;
+KR.renderCourse=function(){const box=$('courseMap');const next=KR.nextLesson();
+  let g=KR.courseGrade!=null?KR.courseGrade:(next?next.unit.grade:0);KR.courseGrade=g;
+  const certs=G.st.certs||{};let h='<div class="gchips" id="gchips">';
+  for(let k=0;k<=8;k++){const r=G.ratio(G.gradeLessons(k));const open=G.gradeOpen(k);h+=`<button class="gchip ${k===g?'on':''} ${open?'':'lk'}" data-g="${k}"><b>${k===0?'Basics':'G'+k}</b><span>${certs[k]?'🏅':open?Math.round(r*100)+'%':'🔒'}</span></button>`}
+  h+='</div>';
+  const gu=KR.COURSE.filter(u=>u.grade===g);
+  if(g>0){const u0=gu[0];const r=G.ratio(G.gradeLessons(g));h+=`<div class="gbanner" style="--uc:${u0.color}"><small>${certs[g]?'Certificate earned 🏅':G.gradeOpen(g)?Math.round(r*100)+'% complete':'Locked'}</small><b>${esc(u0.gradeTitle)}</b><span>${esc(u0.gradeSub)}</span><p>${esc(u0.gradeDesc)}</p><p class="gb2">${G.gradeOpen(g)?`Finish 80% of this grade or pass its exam to unlock ${g<8?'Grade '+(g+1):'the diploma pieces'}.`:`Finish 80% of ${GNAME(g-1)}, or pass the Grade ${g} exam at the bottom to skip ahead.`}</p></div>`}
+  else h+=`<div class="gbanner" style="--uc:#ff5a36"><small>${Math.round(G.ratio(G.gradeLessons(0))*100)}% complete</small><b>Foundations</b><span>Read music from your first note to two-hand pieces</span><p>Finish 80% of Foundations to unlock Grade 1. Grades 1–8 follow the ladder used by graded exams like ABRSM and RCM.</p></div>`;
+  let firstOpen=null;
+  gu.forEach((u,ui)=>{const done=u.lessons.filter(l=>G.st.done[l.id]).length;
+    h+=`<div class="unit" style="--uc:${u.color}"><div class="uhead"><small>${g?'Grade '+g+' · ':''}Unit ${ui+1}</small><b>${esc(u.title)}</b><span>${esc(u.sub)}</span><div class="ubar"><i style="width:${100*done/Math.max(1,u.lessons.length)}%"></i></div></div><div class="path">`;
+    u.lessons.forEach((l,li)=>{const d=G.st.done[l.id],open=G.unlocked(l);const isNext=open&&!d&&!firstOpen&&nb(l);if(isNext)firstOpen=l;
       const off=Math.round(Math.sin(li*1.15)*28);const kind=l.kind||'lesson';const kcls=kind==='song'?'nsong':kind;
-      const icon=kind==='lesson'?String(li+1):kind==='bonus'?'★':kind==='boss'?'♛':'♪';
-      h+=`<div class="node-wrap" style="transform:translateX(${off}%)"><button class="node ${kcls} ${d?'done':''} ${open?'':'locked'} ${isNext?'next':''}" data-l="${l.id}" aria-label="${esc(l.title)}"><span class="ni">${open?icon:'🔒'}</span></button>${isNext?'<div class="bubble">Start</div>':''}<div class="nlabel">${esc(l.title)}${d?`<em>${'★'.repeat(d.stars||1)}${'☆'.repeat(3-(d.stars||1))}</em>`:''}</div></div>`});
+      const icon=kind==='lesson'?(l.gen?{tech:'♯',sight:'👁',etude:'✋',improv:'∿',chrom:'♯'}[l.gen.type]||String(li+1):String(li+1)):kind==='bonus'?'★':kind==='boss'?'♛':kind==='exam'?'🎓':'♪';
+      h+=`<div class="node-wrap" style="transform:translateX(${off}%)"><button class="node ${kcls} ${d?'done':''} ${open?'':'locked'} ${isNext?'next':''}" data-l="${l.id}" aria-label="${esc(l.title)}"><span class="ni">${open?icon:'🔒'}</span></button>${isNext?'<div class="bubble">Start</div>':''}<div class="nlabel">${esc(l.title)}${l.sub&&kind!=='lesson'?`<i>${esc(l.sub)}</i>`:''}${d?`<em>${'★'.repeat(d.stars||1)}${'☆'.repeat(3-(d.stars||1))}</em>`:''}</div></div>`});
     h+='</div></div>'});
   box.innerHTML=h;
-  box.onclick=e=>{const b=e.target.closest('.node');if(!b)return;const l=ALL.find(x=>x.id===b.dataset.l);if(!G.unlocked(l)){IO.fx('bad');KR.toast('Finish the lesson before this one to unlock it');return}KR.startLesson(l)};
+  $('gchips').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;KR.courseGrade=+b.dataset.g;KR._scrolledCourse=false;KR.renderCourse();window.scrollTo(0,0)};
+  const on=box.querySelector('.gchip.on');if(on)on.scrollIntoView({inline:'center',block:'nearest'});
+  box.querySelectorAll('.node').forEach(b=>b.onclick=()=>{const l=ALL.find(x=>x.id===b.dataset.l);if(!G.unlocked(l)){IO.fx('bad');KR.toast(G.gradeOpen(l.unit.grade)?'Finish the lessons before this one to unlock it':'This grade is locked. Finish the one before, or pass this grade\'s exam.');return}KR.startLesson(l)});
   const nx=box.querySelector('.node.next');if(nx&&!KR._scrolledCourse){KR._scrolledCourse=true;setTimeout(()=>nx.scrollIntoView({block:'center'}),60)}
-  const nextL=firstOpen;$('continueBtn').innerHTML=nextL?`<small>Continue</small><b>${esc(nextL.title)}</b>`:'<small>Course</small><b>All done! 🎉</b>';
+  const nextL=next;$('continueBtn').innerHTML=nextL?`<small>Continue · ${esc(GNAME(nextL.unit.grade))}</small><b>${esc(nextL.title)}</b>`:'<small>Course</small><b>All done! 🎉</b>';
   $('continueBtn').onclick=()=>nextL&&KR.startLesson(nextL)};
+KR.nextAfter=function(l){const i=ALL.indexOf(l);for(let j=i+1;j<ALL.length;j++){const x=ALL[j];if(nb(x)&&!G.st.done[x.id]&&G.unlocked(x))return x}return KR.nextLesson()};
 KR.nextLesson=()=>ALL.find(l=>G.unlocked(l)&&!G.st.done[l.id]&&l.kind!=='bonus');
 
 /* =================== LESSON ENGINE =================== */
 const L=KR.Lesson={};
 KR.startLesson=function(l){IO.ctx();
-  if(l.song||l.lib){return KR.startSongLesson(l)}
+  if(l.gen)return KR.startGenLesson(l);
+  if(l.song||l.lib||l.lib2){return KR.startSongLesson(l)}
   L.l=l;L.cards=[];l.steps.forEach(s=>L.cards.push(...expand(s)));L.total=L.cards.length;L.i=0;L.right=0;L.first=0;L.asked=0;L.combo=0;L.best=0;L.retry=[];
   KR.show('lesson');$('lsTitle').textContent=l.title;L.render()};
 function expand(s){if(s.t==='name'||s.t==='play'){const pool=NS(s.pool);const out=[];let last=-1;for(let i=0;i<s.n;i++){let m;do{m=pool[Math.floor(Math.random()*pool.length)]}while(pool.length>1&&m===last);last=m;out.push({...s,m})}return out}
@@ -381,7 +411,7 @@ function stepsFrom(str,clef){if(!str.trim())return [];let beat=0;return str.trim
 function rhythmHtml(pat,ids){const glyph=q=>{const r=q<0;q=Math.abs(q);if(r)return {4:'𝄻',2:'𝄼',1:'𝄽',.5:'𝄾'}[q]||'𝄽';return {4:'𝅝',3:'𝅗𝅥.',2:'𝅗𝅥',1.5:'𝅘𝅥.',1:'𝅘𝅥',.5:'𝅘𝅥𝅮'}[q]||'𝅘𝅥'};
   return `<div class="rhythm">${pat.map((q,i)=>`<span class="rn ${q<0?'rest':''}" ${ids?`id="rn${i}"`:''} style="flex:${Math.abs(q)}">${glyph(q)}</span>`).join('')}</div>`}
 L.kb=function(lo,hi,marks,big){$('lsKbWrap').classList.remove('hide');lo=lo-((lo%12)+12)%12;hi=hi+(11-((hi%12)+12)%12);if(KR.Keyboard.prototype.whites(lo,hi)<14&&!big){hi=Math.min(108,hi+12)}L.k.setRange(lo,hi);L.k.render(marks||{},L.c&&L.c.showKb==='labels'?Object.fromEntries(range(KR.noteName(lo,0),KR.noteName(hi,0)).filter(m=>!KR.isBlack(m)).map(m=>[m,KR.spell(m,0).name])):{})};
-L.foot=function(msg,btn,fn,cls){$('lsFootMsg').innerHTML=msg;$('lsGo').textContent=btn;$('lsGo').onclick=fn;$('lsFoot').className='lsfoot show '+(cls||'')};
+L.foot=function(msg,btn,fn,cls){L.footAt=performance.now();$('lsFootMsg').innerHTML=msg;$('lsGo').textContent=btn;$('lsGo').onclick=fn;$('lsFoot').className='lsfoot show '+(cls||'')};
 L.good=function(msg){if(L.answered)return;L.answered=true;L.asked++;if(L.wrongHere===0){L.first++;L.combo++;L.best=Math.max(L.best,L.combo)}L.right++;IO.fx('ok',L.combo);
   const praise=['Nice!','Great!','Perfect!','You got it!','Excellent!','Brilliant!','Spot on!'];const p=L.combo>=5?`${L.combo} in a row!`:praise[Math.floor(Math.random()*praise.length)];
   $('lsCombo').textContent=L.combo>=3?L.combo+'🔥':'';L.foot(`<b>${p}</b>${msg?' '+msg:''}`,'Continue',()=>L.next(true),'ok');const cc=L.c;clearTimeout(L.autoT);L.autoT=setTimeout(()=>{if(L.c===cc&&KR.screen==='lesson')L.next()},1000);if(L.combo>=3)$('lsCombo').classList.add('pulse');setTimeout(()=>$('lsCombo').classList.remove('pulse'),400)};
@@ -395,7 +425,7 @@ L.choose=function(i,btn){if(L.answered)return;const c=L.c;document.querySelector
     let why=c.why||'';if(c.t==='name'){const sp=KR.spell(c.m,c.sf||0);why=`That was <b>${sp.name}${sp.oct}</b>.`+(c.why?' '+c.why:'')}if(c.t==='keysig')why=`${Math.abs(c.sf)} ${c.sf<0?'flats':'sharps'} = <b>${KR.keyName(c.sf,c.mi)}</b>.`;L.bad(why)}};
 /* note input during lessons */
 L.input=function(m,src){const c=L.c;if(!c)return;
-  if(src==='midi'&&document.getElementById('lsFoot').classList.contains('show')&&!document.getElementById('lsFoot').classList.contains('soft')&&(c.t==='info'||L.answered)){if(c.t==='info'||!document.getElementById('lsFoot').classList.contains('ok'))document.getElementById('lsGo').click();return}
+  const foot=$('lsFoot');if(src!=='tap'&&foot.classList.contains('show')){if(foot.classList.contains('soft'))foot.className='lsfoot';else{if(performance.now()-(L.footAt||0)>350)$('lsGo').click();return}}
   if(L.answered&&c.t!=='find')return;
   if(c.t==='play'){const ok=m===c.m||(src==='mic'&&m%12===c.m%12);if(ok){L.k.flash(m,'k-ok');L.good(`That's <b>${KR.noteName(c.m,c.sf||0)}</b>.`)}else if(src!=='mic'){L.k.flash(m,'k-bad');L.bad(`You played ${KR.noteName(m,c.sf||0)}. Count lines and spaces from a landmark.`,true)}else if(src==='mic-wrong'){L.k.flash(m,'k-bad');$('lsHint').textContent=`Heard ${KR.noteName(m,c.sf||0)}. Try again!`}}
   if(c.t==='seq'){const want=c.seq[L.pos];if(!L.got)L.got=new Set();
@@ -434,18 +464,27 @@ L.speedInit=function(){const c=L.c;const pool=NS(c.pool);let cur=null;const draw
   $('spGo').onclick=()=>{if(L.sp.end)return;L.sp.end=performance.now()+c.secs*1000;$('spGo').classList.add('hide');const tick=()=>{const left=Math.max(0,(L.sp.end-performance.now())/1000);$('spTime').textContent=Math.ceil(left);if(left<=0){L.sp.end=0;const s=L.sp.score;const best=store.get('speedBest',0);if(s>best)store.set('speedBest',s);L.answered=false;L.good(`<b>${s}</b> notes!${s>best?' New personal best!':` Best: ${best}`}`);return}requestAnimationFrame(tick)};tick()}};
 L.finish=function(){const l=L.l;const acc=L.asked?L.first/Math.max(1,L.asked):1;const stars=acc>=.9?3:acc>=.7?2:1;const perfect=L.first===L.asked;
   const xp=15+L.first*2+(perfect?10:0)+Math.min(10,L.best);const prev=G.st.done[l.id];G.st.done[l.id]={stars:Math.max(stars,prev?prev.stars:0)};G.st.lessons=(G.st.lessons||0)+1;G.addXp(xp,'lesson');
-  KR.celebrate({title:perfect?'Perfect lesson!':'Lesson complete!',acc:Math.round(acc*100),stars,combo:L.best,xp,next:()=>{KR.show('home');KR.renderCourse();const n=KR.nextLesson();},nextLabel:'Continue',again:()=>KR.startLesson(l)})};
-KR.startSongLesson=function(l){const open=(song,bars)=>{KR.Player.open(song,{id:'course:'+l.id,title:l.title,sub:song.sub||l.unit.title,bars,helpStart:l.help,fresh:true,noSave:false,
-    onDone:r=>{if(r.acc>=60){const prev=G.st.done[l.id];G.st.done[l.id]={stars:Math.max(r.stars,prev?prev.stars:0)};G.save()}},onClose:()=>{KR.show('home');KR.renderCourse()}});if(l.hand){KR.Player.hand=l.hand;$('plHands').value=l.hand;KR.Player.go(KR.Player.cur,true)}};
-  const go=()=>{if(l.lib&&have.has(LIB[l.lib][0])){KR.loadLib(LIB[l.lib][0]).then(s=>open(s,LIB[l.lib][1])).catch(()=>{if(l.song)open(KR.songFromText({...SONGS[l.song],trustKey:true}),null);else KR.toast('Could not load that piece')})}else open(KR.songFromText({...SONGS[l.song],trustKey:true}),null)};
+  const nx=KR.nextAfter(l);KR.celebrate({title:perfect?'Perfect lesson!':'Lesson complete!',acc:Math.round(acc*100),stars,combo:L.best,xp,again:()=>KR.startLesson(l),map:()=>{KR.show('home');KR.renderCourse()},next:()=>{if(nx)KR.startLesson(nx);else{KR.show('home');KR.renderCourse()}},nextLabel:nx?'Next lesson':'Continue'})};
+function courseDone(l,r){const pass=l.pass||60;if(r.acc<pass)return false;const prev=G.st.done[l.id];G.st.done[l.id]={stars:Math.max(r.stars,prev?prev.stars:0)};
+  if(l.kind==='exam'){G.st.certs=G.st.certs||{};const g=l.unit.grade;if(!G.st.certs[g]){G.st.certs[g]=Date.now();KR._pendingCert=g}}G.save();return true}
+function courseMeta(l,extra){const nx=()=>KR.nextAfter(l);return {id:'course:'+l.id,title:l.title,helpStart:l.help,fresh:true,noSave:true,passAcc:l.pass||60,
+  onDone:r=>courseDone(l,r),onClose:()=>{KR.show('home');KR.renderCourse()},onNext:()=>{const n=nx();if(n)KR.startLesson(n);else{KR.show('home');KR.renderCourse()}},hasNext:!!nx(),...extra}}
+KR.startSongLesson=function(l){const open=(song,bars)=>{KR.Player.open(song,courseMeta(l,{sub:l.sub||song.sub||l.unit.title,bars}));if(l.hand){KR.Player.hand=l.hand;$('plHands').value=l.hand;KR.Player.go(KR.Player.cur,true)}};
+  const go=()=>{if(l.lib2){KR.loadLib(l.lib2).then(s=>open(s,l.bars)).catch(()=>KR.toast('Could not load that piece'));return}
+    if(l.lib&&have.has(LIB[l.lib][0])){KR.loadLib(LIB[l.lib][0]).then(s=>open(s,LIB[l.lib][1])).catch(()=>{if(l.song)open(KR.songFromText({...SONGS[l.song],trustKey:true}),null);else KR.toast('Could not load that piece')})}else open(KR.songFromText({...SONGS[l.song],trustKey:true}),null)};
   if(l.intro){KR.modal(`<h2>${esc(l.title)}</h2><p>${l.intro}</p>`,[['Let\'s play',go]])}else go()};
+KR.startGenLesson=function(l){const g=l.gen;let song;
+  try{if(g.type==='sight')song=KR.Gen.sight(g.grade,g.opt);else if(g.type==='etude')song=KR.Gen.etude(g.grade,g.style);else if(g.type==='tech')song=KR.Gen.tech(g.grade,g.sf,g.mi);else if(g.type==='chrom')song=KR.Gen.chromatic();else if(g.type==='improv')song=KR.Gen.improv(g.grade,g.idx,g.sf,g.mi)}
+  catch(e){console.error(e);KR.toast('Could not build that exercise');return}
+  const fresh=g.type==='sight'||g.type==='etude';
+  KR.Player.open(song,courseMeta(l,{title:(g.type==='sight'&&l.kind!=='exam'?'Sight-reading · ':'')+l.title,sub:song.sub,view:l.view,tab:l.tab,impGoal:l.goal,backing:l.tab==='imp'?'full':null,again:fresh?()=>KR.startGenLesson(l):null,againLabel:fresh?'New piece':null}))};
 KR.SONGS=SONGS;
 
 /* lesson bindings */
 KR.initLesson=function(){L.k=new KR.Keyboard($('lsKb'),m=>{IO.noteOn(m,.55);setTimeout(()=>IO.noteOff(m),350);IO.emit(m,'tap')});
   $('lsClose').onclick=()=>{KR.modal('<h2>Leave this lesson?</h2><p>Your progress in this lesson will be lost.</p>',[['Keep going',()=>{}],['Leave',()=>{IO.setTargets([]);KR.show('home');KR.renderCourse()}]])};
   $('lsCheck').onclick=()=>L.checkChord(false);
-  IO.on((m,src)=>{if(KR.screen==='lesson')L.input(m,src)})};
+  IO.on((m,src)=>{if(KR.screen==='lesson'&&!$('modal').classList.contains('on'))L.input(m,src)})};
 
 /* circle of fifths figure */
 KR.circleSvg=function(){const maj=['C','G','D','A','E','B','F♯/G♭','D♭','A♭','E♭','B♭','F'],min=['Am','Em','Bm','F♯m','C♯m','G♯m','E♭m','B♭m','Fm','Cm','Gm','Dm'];let s='<svg viewBox="-150 -150 300 300" class="circle">';

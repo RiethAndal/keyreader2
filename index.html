@@ -74,6 +74,10 @@ select,input[type=text],input[type=search],input[type=url]{min-height:46px;borde
   .node.done .ni::after{content:'';}
   .node.next{animation:bob 1.4s ease-in-out infinite}
   @keyframes bob{50%{transform:translateY(-6px)}}
+  .node.exam{width:86px;height:86px;background:linear-gradient(160deg,#845ef7,#5f3dc4);box-shadow:0 6px 0 #3b1f99;font-size:34px}
+  .gchips{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 10px;margin:0 -2px}.gchip{flex:none;display:grid;justify-items:center;gap:0;min-width:58px;padding:6px 10px;border-radius:14px;line-height:1.15}.gchip b{font-size:15px}.gchip span{font-size:11.5px;color:var(--mute);font-weight:700}.gchip.on span{color:inherit;opacity:.8}.gchip.lk{opacity:.7}
+  .gbanner{background:linear-gradient(150deg,var(--uc),color-mix(in srgb,var(--uc) 60%,#000));color:#fff;border-radius:22px;padding:16px 18px;margin:4px 0 6px}.gbanner small{font-weight:800;opacity:.85;font-size:12.5px}.gbanner b{display:block;font-size:30px;line-height:1.05;font-weight:900;margin:2px 0}.gbanner span{font-weight:700;opacity:.95}.gbanner p{margin:8px 0 0;font-size:14.5px;opacity:.92}.gbanner .gb2{font-size:13px;opacity:.8}
+  .nlabel i{display:block;font-style:normal;font-weight:500;color:var(--mute);font-size:12px}
   .bubble{position:absolute;top:-30px;background:var(--panel);border:2px solid var(--line);color:var(--acc);font-weight:900;font-size:13px;padding:3px 10px;border-radius:10px;text-transform:uppercase;letter-spacing:.04em}
   .nlabel{font-size:13px;font-weight:700;text-align:center;margin-top:8px;line-height:1.2;max-width:150px}.nlabel em{display:block;color:var(--gold);font-style:normal;letter-spacing:2px}
   </style>
@@ -336,7 +340,7 @@ b.sym{color:var(--fit);font-size:28px}
 #modal.on{opacity:1;pointer-events:auto}
 #modal .mb{background:var(--panel);border-radius:24px;padding:22px;width:min(440px,100%);max-height:90vh;overflow-y:auto;transform:scale(.92);transition:transform .25s}#modal.on .mb{transform:none}
 #modalBody h2{margin:4px 0 8px;font-size:26px;font-weight:900;line-height:1.1}
-#modalBtns{display:grid;gap:8px;margin-top:16px}#modalBtns button{min-height:52px;font-size:17px}
+#modalBtns{display:grid;gap:8px;margin-top:16px}#modalBtns button:last-child{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:800}#modalBtns button:only-child{background:var(--acc)}#modalBtns button{min-height:52px;font-size:17px}
 .cele{text-align:center}.stars{font-size:54px;letter-spacing:6px}.stars span{color:var(--line);display:inline-block}.stars span.on{color:var(--gold);animation:starIn .5s both}
 @keyframes starIn{0%{transform:scale(0) rotate(-40deg)}70%{transform:scale(1.35)}100%{transform:scale(1)}}
 .cstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}.cstats b{display:block;font-size:28px;font-weight:900}.cstats b.count{color:var(--xp)}.cstats small{color:var(--mute);font-size:12.5px}
@@ -358,6 +362,8 @@ b.sym{color:var(--fit);font-size:28px}
 <script src="js/sync.js"></script>
 <script src="js/render.js"></script>
 <script src="js/player.js"></script>
+<script src="js/grades-data.js"></script>
+<script src="js/grades.js"></script>
 <script src="js/course.js"></script>
 <script src="js/practice.js"></script>
 <script src="js/app.js"></script>

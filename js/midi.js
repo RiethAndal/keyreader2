@@ -54,7 +54,8 @@ KR.songFromMidi=function(raw,meta){
 /* text songs for the course: "E4/1 D4/1 C4+E4/2 r/1" durations in quarter notes */
 KR.songFromText=function(def){
   const ppq=480,notes=[];
-  for(const hand of ['rh','lh']){if(!def[hand])continue;let tick=0;
+  const pickT=def.pick?Math.round(((def.num||4)*4/(def.den||4)-def.pick)*ppq):0;
+  for(const hand of ['rh','lh']){if(!def[hand])continue;let tick=pickT;
     for(const tok of def[hand].trim().split(/\s+/)){if(tok==='|'||!tok)continue;
       const [ps,ds]=tok.split('/');const q=ds?eval(ds):1;const dur=Math.round(q*ppq);
       if(ps!=='r')ps.split('+').forEach(nm=>{const m=KR.parseNote(nm);if(m!=null)notes.push({midi:m,tick,dur:Math.max(1,dur-8),hand})});
