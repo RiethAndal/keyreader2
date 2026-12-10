@@ -384,17 +384,19 @@ L.kb=function(lo,hi,marks,big){$('lsKbWrap').classList.remove('hide');lo=lo-((lo
 L.foot=function(msg,btn,fn,cls){$('lsFootMsg').innerHTML=msg;$('lsGo').textContent=btn;$('lsGo').onclick=fn;$('lsFoot').className='lsfoot show '+(cls||'')};
 L.good=function(msg){if(L.answered)return;L.answered=true;L.asked++;if(L.wrongHere===0){L.first++;L.combo++;L.best=Math.max(L.best,L.combo)}L.right++;IO.fx('ok',L.combo);
   const praise=['Nice!','Great!','Perfect!','You got it!','Excellent!','Brilliant!','Spot on!'];const p=L.combo>=5?`${L.combo} in a row!`:praise[Math.floor(Math.random()*praise.length)];
-  $('lsCombo').textContent=L.combo>=3?L.combo+'🔥':'';L.foot(`<b>${p}</b>${msg?' '+msg:''}`,'Continue',()=>L.next(true),'ok');if(L.combo>=3)$('lsCombo').classList.add('pulse');setTimeout(()=>$('lsCombo').classList.remove('pulse'),400)};
+  $('lsCombo').textContent=L.combo>=3?L.combo+'🔥':'';L.foot(`<b>${p}</b>${msg?' '+msg:''}`,'Continue',()=>L.next(true),'ok');const cc=L.c;clearTimeout(L.autoT);L.autoT=setTimeout(()=>{if(L.c===cc&&KR.screen==='lesson')L.next()},1000);if(L.combo>=3)$('lsCombo').classList.add('pulse');setTimeout(()=>$('lsCombo').classList.remove('pulse'),400)};
 L.bad=function(msg,retryable){L.wrongHere++;L.combo=0;$('lsCombo').textContent='';IO.fx('bad');$('lsBody').classList.remove('shake');void $('lsBody').offsetWidth;$('lsBody').classList.add('shake');
   if(retryable){$('lsFootMsg').innerHTML=msg;$('lsFoot').className='lsfoot show bad soft';$('lsGo').textContent='OK';$('lsGo').onclick=()=>{$('lsFoot').className='lsfoot'};return}
   L.answered=true;L.asked++;L.cards.push({...L.c});L.foot(`<b>Not quite.</b> ${msg||''}`,'Continue',()=>L.next(false),'bad')};
-L.next=function(){L.i++;L.render()};
+L.next=function(){clearTimeout(L.autoT);L.i++;L.render()};
 L.choose=function(i,btn){if(L.answered)return;const c=L.c;document.querySelectorAll('#lsBody .opt').forEach(b=>b.disabled=true);
   if(i===c.a){btn.classList.add('right');L.good(c.why&&c.t==='mc'?'':'')}
   else{btn.classList.add('wrong');const r=document.querySelector(`#lsBody .opt[data-i="${c.a}"]`);r&&r.classList.add('right');
     let why=c.why||'';if(c.t==='name'){const sp=KR.spell(c.m,c.sf||0);why=`That was <b>${sp.name}${sp.oct}</b>.`+(c.why?' '+c.why:'')}if(c.t==='keysig')why=`${Math.abs(c.sf)} ${c.sf<0?'flats':'sharps'} = <b>${KR.keyName(c.sf,c.mi)}</b>.`;L.bad(why)}};
 /* note input during lessons */
-L.input=function(m,src){const c=L.c;if(!c||L.answered&&c.t!=='find')return;
+L.input=function(m,src){const c=L.c;if(!c)return;
+  if(src==='midi'&&document.getElementById('lsFoot').classList.contains('show')&&!document.getElementById('lsFoot').classList.contains('soft')&&(c.t==='info'||L.answered)){if(c.t==='info'||!document.getElementById('lsFoot').classList.contains('ok'))document.getElementById('lsGo').click();return}
+  if(L.answered&&c.t!=='find')return;
   if(c.t==='play'){const ok=m===c.m||(src==='mic'&&m%12===c.m%12);if(ok){L.k.flash(m,'k-ok');L.good(`That's <b>${KR.noteName(c.m,c.sf||0)}</b>.`)}else if(src!=='mic'){L.k.flash(m,'k-bad');L.bad(`You played ${KR.noteName(m,c.sf||0)}. Count lines and spaces from a landmark.`,true)}else if(src==='mic-wrong'){L.k.flash(m,'k-bad');$('lsHint').textContent=`Heard ${KR.noteName(m,c.sf||0)}. Try again!`}}
   if(c.t==='seq'){const want=c.seq[L.pos];if(!L.got)L.got=new Set();
     if(want.includes(m)||(src==='mic'&&want.some(w=>w%12===m%12))){L.got.add(want.find(w=>w===m||w%12===m%12));L.k.flash(m,'k-ok');
