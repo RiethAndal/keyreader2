@@ -176,6 +176,7 @@ select,input[type=text],input[type=search],input[type=url]{min-height:46px;borde
 #plScore svg{position:absolute;inset:0;width:100%;height:100%}
 #plFall{flex:1 1 50%;min-height:120px;width:100%;display:block;margin-top:6px;border-radius:12px 12px 0 0;background:light-dark(#efe9dd,#171a20)}
 .stage.v-fall #plFall{margin-top:0}
+#plSide{display:none}
 #plFall2{height:70px;width:calc(100% - 16px);margin:6px 8px 0;display:block;border-radius:10px 10px 0 0;background:light-dark(#e8eef7,#161b24)}
 .kbd.kb-split{height:92px}#plKb2{margin-top:6px}#plKb2.kb-split .wk{background:#f3f7fc}
 #plSplit{font-size:14px;padding:0 8px}
@@ -226,6 +227,7 @@ select,input[type=text],input[type=search],input[type=url]{min-height:46px;borde
   <div class="ptop">
     <button class="icon" id="plBack" aria-label="Back">‹</button>
     <div class="tt"><b id="plTitle"></b><span id="plSub"></span></div>
+    <button class="icon" id="plSide" aria-label="Hide side panel" title="Hide side panel"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/><path id="plSideArrow" d="M9 9l3 3-3 3"/></svg></button>
     <button class="icon" id="plRot" aria-label="Landscape mode" title="Landscape mode"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="7" width="18" height="11" rx="2"/><path d="M8 3h8M12 3v2"/></svg></button>
     <button class="micBtn">Mic off</button>
   </div>
@@ -390,6 +392,14 @@ b.sym{color:var(--fit);font-size:28px}
  #pl-learn.v-sheet #plScore{grid-column:1;grid-row:3;margin:0 8px}#pl-learn.v-sheet .pctl{grid-row:1/7}
  #pl-learn.v-fall .pctl{grid-row:1/7}
  .plmsg{left:8px;right:auto;max-width:60%}#plPop{left:33%}
+ #plSide{display:grid;place-items:center}
+ #player.side-min{grid-template-columns:1fr auto}#player.side-min #plTabs{display:none}
+ #player.side-min #pl-learn{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,40%) 1fr auto auto auto}
+ #player.side-min #pl-learn .pctl{display:none}
+ #player.side-min #plScore{grid-column:1;grid-row:3;margin:0 8px 6px}#player.side-min #plFall{grid-row:4}#player.side-min #plKb{grid-row:5}#player.side-min #plFall2{grid-row:6}#player.side-min #plKb2{grid-row:7}
+ #player.side-min #pl-learn.v-sheet{grid-template-rows:auto auto 1fr auto auto auto auto}
+ #player.side-min #pl-learn.v-fall{grid-template-rows:auto auto 0 1fr auto auto auto}
+ #player.side-min #plSideArrow{transform:rotate(180deg);transform-origin:10.5px 12px}
  #pl-chords,#pl-imp{padding-left:max(12px,env(safe-area-inset-left))}
  .impnow button{min-height:70px}#impNow b{font-size:30px}
  #lesson .lsbody h2{font-size:19px;margin:2px 0 6px}#lesson .lsbody p{font-size:15px}#lesson .fig{margin:6px 0;padding:6px}

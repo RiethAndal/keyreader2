@@ -247,6 +247,8 @@ P.init=function(){
   P.ikb=new KR.Keyboard($('impKb'),m=>{IO.noteOn(m,.6);setTimeout(()=>IO.noteOff(m),400);IO.emit(m,'tap')});
   P.fall=new KR.Falling($('plFall'));P.fall2=new KR.Falling($('plFall2'));
   P.kb2=new KR.Keyboard($('plKb2'),m=>{IO.noteOn(m,.6);setTimeout(()=>IO.noteOff(m),400);IO.emit(m,'tap')});
+  $('player').classList.toggle('side-min',store.get('sideMin',false));
+  $('plSide').onclick=()=>{const on=!$('player').classList.contains('side-min');$('player').classList.toggle('side-min',on);store.set('sideMin',on);$('plSide').setAttribute('aria-label',on?'Show side panel':'Hide side panel');P.kbRange=null;setTimeout(()=>P.renderLearn(),30)};
   $('plRot').onclick=async()=>{const d=document;try{if(screen.orientation&&String(screen.orientation.type).startsWith('landscape')&&d.fullscreenElement){try{screen.orientation.unlock()}catch(e){}await d.exitFullscreen();return}
       if(!d.fullscreenElement&&d.documentElement.requestFullscreen)await d.documentElement.requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('landscape')}
     catch(e){KR.toast('Turn your phone sideways: the layout switches to landscape automatically')}};
