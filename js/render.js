@@ -30,7 +30,7 @@ KR.fitRange=function(ms,px,minWhites){minWhites=minWhites||14;let lo=Math.min(..
  steps: [{notes:[{midi,hand,q}],bar}], opts: {cur, first, sf, names:0/1/2(0 all,1 none), hand, done:Set, clef:'g'|'t'|'b', W,H, hl:{midi:color} } */
 KR.drawStaff=function(svg,steps,o){
   const W=o.W||svg.clientWidth||360,Ht=o.H||svg.clientHeight||240,sf=o.sf||0,km=KR.keyMap(sf),clef=o.clef||'g';
-  const H=o.h||(Ht<200?5.2:6.5);
+  const showT0=clef!=='b',showB0=clef!=='t';const H=o.h||Math.max(3.4,Math.min(6.5,(Ht-(o.names===0?58:22))/(showT0&&showB0?25:8+8)));
   const showT=clef!=='b',showB=clef!=='t';
   const staffH=8*H,gap=H*9;const total=(showT?staffH:0)+(showT&&showB?gap:0)+(showB?staffH:0);
   const T=Math.round((Ht-total)/2+(o.shift||0)),B=showT?T+staffH+gap:T;

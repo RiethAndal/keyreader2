@@ -93,7 +93,7 @@ P.burstAt=function(m,col){const s=P.song&&P.song.steps[P.cur];const n=s&&s.notes
 
 /* ---------- learn rendering ---------- */
 P.renderLearn=function(){if(!P.song||P.tab!=='learn')return;const song=P.song,s=song.steps[P.cur],lvl=P.lvl();
-  const v=P.view;$('plScore').classList.toggle('hide',v==='fall');$('plFall').classList.toggle('hide',v==='sheet');
+  const v=P.view;$('pl-learn').classList.remove('v-sheet','v-both','v-fall');$('pl-learn').classList.add('v-'+v);$('plScore').classList.toggle('hide',v==='fall');$('plFall').classList.toggle('hide',v==='sheet');
   document.querySelectorAll('#plView button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   const split=P.split&&P.splitR&&(P.splitR.rh||P.splitR.lh);
   $('plKb2').classList.toggle('hide',!split||!P.splitR.lh||!P.splitR.rh);$('plFall2').classList.toggle('hide',!split||v==='sheet'||!P.splitR.lh||!P.splitR.rh);
@@ -247,6 +247,9 @@ P.init=function(){
   P.ikb=new KR.Keyboard($('impKb'),m=>{IO.noteOn(m,.6);setTimeout(()=>IO.noteOff(m),400);IO.emit(m,'tap')});
   P.fall=new KR.Falling($('plFall'));P.fall2=new KR.Falling($('plFall2'));
   P.kb2=new KR.Keyboard($('plKb2'),m=>{IO.noteOn(m,.6);setTimeout(()=>IO.noteOff(m),400);IO.emit(m,'tap')});
+  $('plRot').onclick=async()=>{const d=document;try{if(screen.orientation&&String(screen.orientation.type).startsWith('landscape')&&d.fullscreenElement){try{screen.orientation.unlock()}catch(e){}await d.exitFullscreen();return}
+      if(!d.fullscreenElement&&d.documentElement.requestFullscreen)await d.documentElement.requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('landscape')}
+    catch(e){KR.toast('Turn your phone sideways: the layout switches to landscape automatically')}};
   $('plSplit').onclick=()=>{P.split=!P.split;store.set('split',P.split);P.kbRange=null;P.renderLearn();KR.toast(P.split?'Split keys: high notes on top, low notes below':'Single keyboard')};
   $('plBack').onclick=P.close;
   $('plTabs').onclick=e=>{const b=e.target.closest('button');if(b)P.setTab(b.dataset.t)};
