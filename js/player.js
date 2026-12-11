@@ -16,6 +16,7 @@ P.open=function(song,meta){P.song=song;P.cp.t=0;P.cp.playing=false;P.meta=meta||
   P.restore={view:P.view,backing:P.backing,impScale:P.impScale,hand:P.hand};P.hand='both';$('plHands').value='both';
   if(P.meta.view)P.view=P.meta.view;if(P.meta.backing)P.backing=P.meta.backing;
   P.impGoal=P.meta.impGoal?{...P.meta.impGoal,hist:[]}:null;if(P.impGoal&&P.impGoal.scale)P.impScale=P.impGoal.scale;P.impStats={inn:0,tot:0};P.impT=0;
+  P.splitR=P.handRanges(song);
   KR.show('player');P.setTab(meta&&meta.tab||'learn');P.go(P.cur,true);P.vt=song.steps[P.cur].t-1.2;
   P.loop();KR.recent(P.meta);
 };
@@ -51,8 +52,8 @@ IO.on(function(m,src){if(!P.song||KR.screen!=='player'||$('modal').classList.con
   if(P.tab==='imp')return P.impNote(m);
   if(P.tab!=='learn'||P.listening)return;
   const s=P.song.steps[P.cur],T=P.targets();
-  if(T.includes(m)){if(P.done.has(m))return;P.done.add(m);P.kb.flash(m,'k-ok');
-    const [fx,fw]=P.kb.xOf(m);P.fall.burst(fx+fw/2,'#40c057');
+  if(T.includes(m)){if(P.done.has(m))return;P.done.add(m);P.flash(m,'k-ok');
+    P.burstAt(m,'#40c057');
     if(T.every(x=>P.done.has(x)))P.stepOk();else P.renderLearn();return}
   if(s.notes.some(n=>n.midi===m))return;/* other hand / non-target chord tone */
   if(src==='tap'||src==='midi'||src==='mic-wrong'){P.wrong(m)}});
@@ -63,7 +64,7 @@ P.stepOk=function(){const clean=P.stepMiss===0;P.hits++;if(clean){P.combo++;P.ma
   const end=P.region?P.region[1]:P.song.steps.length-1;
   if(P.cur>=end){P.finish();return}
   P.go(P.cur+1)};
-P.wrong=function(m){P.stepMiss++;P.miss++;if(P.combo>=10)KR.toast('Combo lost at '+P.combo);P.combo=0;IO.fx('bad');P.kb.flash(m,'k-bad');
+P.wrong=function(m){P.stepMiss++;P.miss++;if(P.combo>=10)KR.toast('Combo lost at '+P.combo);P.combo=0;IO.fx('bad');P.flash(m,'k-bad');
   const s=P.song.steps[P.cur];const want=P.targets().filter(x=>!P.done.has(x)).map(x=>KR.noteName(x,s.key.sf));
   P.say(`You played ${KR.noteName(m,s.key.sf)} — look for ${want.join(' + ')}`,'bad');
   if(P.stepMiss>=3&&P.lvl()>0){P.hintUntil=performance.now()+2500;P.renderLearn();setTimeout(()=>P.renderLearn(),2600)}};
@@ -82,18 +83,32 @@ P.celebrate=function(acc,stars,xp,title){const m=P.meta;const again=m.again?()=>
 /* close without returning to the map */
 P.close0=function(){const oc=P.meta.onClose;P.meta.onClose=()=>{};P.close();P.meta.onClose=oc};
 
+/* ---------- split keyboard: right hand on top, left hand below, each sized to every note that hand plays ---------- */
+P.split=store.get('split',false);
+P.isLH=n=>n.hand?n.hand==='lh':n.midi<60;
+P.handRanges=function(song){const ms=song.notes.map(n=>n.midi);const lo=Math.max(21,Math.floor(Math.min(...ms)/12)*12),hi=Math.min(108,Math.ceil((Math.max(...ms)+1)/12)*12-1);const oct=Math.max(2,Math.round((hi-lo+1)/12));const sp=lo+12*Math.max(1,Math.floor(oct/2));return {rh:[sp,Math.max(hi,sp+11)],lh:[lo,sp-1],split:sp}};
+P.flash=function(m,cls){P.kb.flash(m,cls);if(P.split)P.kb2.flash(m,cls)};
+P.burstAt=function(m,col){const s=P.song&&P.song.steps[P.cur];const n=s&&s.notes.find(x=>x.midi===m);
+  if(P.split&&P.splitR&&m<P.splitR.split){const [fx,fw]=P.kb2.xOf(m);P.fall2.burst(fx+fw/2,col)}else{const [fx,fw]=P.kb.xOf(m);P.fall.burst(fx+fw/2,col)}};
+
 /* ---------- learn rendering ---------- */
 P.renderLearn=function(){if(!P.song||P.tab!=='learn')return;const song=P.song,s=song.steps[P.cur],lvl=P.lvl();
   const v=P.view;$('plScore').classList.toggle('hide',v==='fall');$('plFall').classList.toggle('hide',v==='sheet');
   document.querySelectorAll('#plView button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
-  /* keyboard range */
+  const split=P.split&&P.splitR&&(P.splitR.rh||P.splitR.lh);
+  $('plKb2').classList.toggle('hide',!split||!P.splitR.lh||!P.splitR.rh);$('plFall2').classList.toggle('hide',!split||v==='sheet'||!P.splitR.lh||!P.splitR.rh);
+  $('plKb').classList.toggle('kb-split',!!split);$('plKb2').classList.toggle('kb-split',!!split);$('plSplit').classList.toggle('on',!!P.split);
+  const marks={},labels={},marks2={},labels2={};
+  if(split){const both=P.splitR.rh&&P.splitR.lh;P.kb.setRange(...(P.splitR.rh||P.splitR.lh));if(both)P.kb2.setRange(...P.splitR.lh);
+    if(lvl<2&&!P.listening)s.notes.forEach(n=>{if(!P.inHand(n))return;const lh=both&&n.midi<P.splitR.split;const mk=lh?marks2:marks,lb=lh?labels2:labels;mk[n.midi]=P.done.has(n.midi)?'k-ok':(n.hand==='lh'?'k-lh':'k-rh');if(lvl===0)lb[n.midi]=KR.spell(n.midi,s.key.sf).name});
+    P.kb.render(marks,labels);if(both)P.kb2.render(marks2,labels2)}
+  else{/* keyboard range */
   const need=s.notes.map(n=>n.midi);const kbw=$('plKb').clientWidth||360;
   if(!P.kbRange||need.some(m=>m<P.kbRange[0]||m>P.kbRange[1])){const ahead=[];for(let i=P.cur;i<Math.min(song.steps.length,P.cur+40);i++)song.steps[i].notes.forEach(n=>ahead.push(n.midi));P.kbRange=KR.fitRange(ahead.concat(need),kbw,15);
     if(need.some(m=>m<P.kbRange[0]||m>P.kbRange[1]))P.kbRange=KR.fitRange(need,kbw,15)}
   P.kb.setRange(P.kbRange[0],P.kbRange[1]);
-  const marks={},labels={};const T=P.targets();
   if(lvl<2&&!P.listening)s.notes.forEach(n=>{if(!P.inHand(n))return;marks[n.midi]=P.done.has(n.midi)?'k-ok':(n.hand==='lh'?'k-lh':'k-rh');if(lvl===0)labels[n.midi]=KR.spell(n.midi,s.key.sf).name});
-  P.kb.render(marks,labels);
+  P.kb.render(marks,labels)}
   if(v!=='fall'){const svg=$('plSvg');const first=Math.max(P.region?P.region[0]:0,P.cur-1);
     KR.drawStaff(svg,song.steps,{cur:P.cur,first,sf:s.key.sf,names:lvl===0?0:1,hand:P.hand,done:P.done,W:svg.clientWidth,H:svg.clientHeight})}
   $('plAcc').textContent=(P.hits+P.miss)?Math.round(100*P.hits/(P.hits+P.miss))+'%':'';
@@ -107,7 +122,7 @@ P.loop=function(){cancelAnimationFrame(P.raf);let last=performance.now();
     if(P.tab==='learn'&&P.view!=='sheet'){const target=P.song.steps[P.cur].t;
       if(P.listening){P.vt+=dt*P.speed}else{const gap=target-P.vt;P.vt=gap>0?P.vt+Math.min(gap,dt*P.speed*(gap>3?3:1)):target}
       const s=P.song.steps[P.cur];const cs=new Set(s.notes);
-      P.fall.draw(P.song,P.vt,P.kb,{hand:P.hand,curSet:cs,done:P.done,names:P.lvl()===0,sf:s.key.sf,waiting:!P.listening&&Math.abs(P.vt-target)<.01,dark:KR.dark(),pps:Math.max(70,130/Math.sqrt(P.speed))})}
+      {const fo={hand:P.hand,curSet:cs,done:P.done,names:P.lvl()===0,sf:s.key.sf,waiting:!P.listening&&Math.abs(P.vt-target)<.01,dark:KR.dark(),pps:Math.max(70,130/Math.sqrt(P.speed))};const sp2=P.split&&P.splitR&&P.splitR.rh&&P.splitR.lh;P.fall.draw(P.song,P.vt,P.kb,fo);if(sp2)P.fall2.draw(P.song,P.vt,P.kb2,{...fo,pps:fo.pps*.7})}}
     if(P.listening)P.listenTick(now);
     if(P.tab==='imp'&&P.impPlaying)P.impTick(dt);
     if(P.tab==='chords'&&P.cp.playing)P.cpTick(dt);
@@ -230,7 +245,9 @@ P.impTick=function(dt){const sp=+$('impSpeed').value;P.impT+=dt*sp;const song=P.
 P.init=function(){
   P.kb=new KR.Keyboard($('plKb'),m=>{IO.noteOn(m,.6);setTimeout(()=>IO.noteOff(m),400);IO.emit(m,'tap')});
   P.ikb=new KR.Keyboard($('impKb'),m=>{IO.noteOn(m,.6);setTimeout(()=>IO.noteOff(m),400);IO.emit(m,'tap')});
-  P.fall=new KR.Falling($('plFall'));
+  P.fall=new KR.Falling($('plFall'));P.fall2=new KR.Falling($('plFall2'));
+  P.kb2=new KR.Keyboard($('plKb2'),m=>{IO.noteOn(m,.6);setTimeout(()=>IO.noteOff(m),400);IO.emit(m,'tap')});
+  $('plSplit').onclick=()=>{P.split=!P.split;store.set('split',P.split);P.kbRange=null;P.renderLearn();KR.toast(P.split?'Split keys: high notes on top, low notes below':'Single keyboard')};
   $('plBack').onclick=P.close;
   $('plTabs').onclick=e=>{const b=e.target.closest('button');if(b)P.setTab(b.dataset.t)};
   $('plView').onclick=e=>{const b=e.target.closest('button');if(!b)return;P.view=b.dataset.v;store.set('view',P.view);P.renderLearn()};

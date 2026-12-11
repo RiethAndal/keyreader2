@@ -91,6 +91,13 @@ select,input[type=text],input[type=search],input[type=url]{min-height:46px;borde
   .search input{min-height:52px;font-size:17px;border-radius:16px;padding:0 16px}
   #songList{list-style:none;padding:0;margin:6px 0 18px}
   .song{width:100%;text-align:left;display:grid;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:12px 4px;gap:1px}
+  .song{grid-template-columns:auto 1fr!important;align-items:start;column-gap:12px!important}.sbody{display:grid;gap:1px}
+  .lvb{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:900;font-size:14px;color:#fff;background:#868e96;margin-top:2px}
+  .lvb.l0{background:#ff5a36}.lvb.l1{background:#e8590c}.lvb.l2{background:#d6336c}.lvb.l3{background:#ae3ec9}.lvb.l4{background:#7048e8}.lvb.l5{background:#4263eb}.lvb.l6{background:#1c7ed6}.lvb.l7{background:#0c8599}.lvb.l8{background:#2b8a3e}.lvb.l9{background:#212529}
+  .stags{font-size:12.5px;color:var(--mute);font-weight:500}
+  .frow{display:flex;gap:8px;align-items:center;margin:2px 0 6px}.frow .fsort{flex:1}.frow select{min-height:44px;font-size:15px}.frow>button{flex:none}
+  .fpanel{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:6px}.fpanel label{display:grid;gap:3px;font-size:12.5px;font-weight:800;color:var(--mute)}.fpanel select{min-height:42px;font-size:15px}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .sname{font-weight:700}.scomp{font-size:14px;color:var(--mute);font-weight:500}.spct{height:4px;background:var(--line);border-radius:2px;margin-top:6px;overflow:hidden}.spct i{display:block;height:100%;background:var(--xp)}
   .chipbtn{min-height:38px;border-radius:19px;font-size:14px;margin:0 6px 6px 0}
   .weblink{display:inline-flex;align-items:center;min-height:42px;padding:0 14px;border-radius:21px;background:var(--panel2);color:var(--ink);text-decoration:none;font-weight:700;margin:0 6px 6px 0;font-size:14px}
@@ -99,6 +106,7 @@ select,input[type=text],input[type=search],input[type=url]{min-height:46px;borde
   <div id="tab-songs" class="tab hide">
     <h2 class="tabh">Songs</h2>
     <div class="search"><input id="songQ" type="search" placeholder="Search: clair de lune, für elise, chopin…" aria-label="Search songs" autocomplete="off"></div>
+    <div id="songFilters"></div>
     <p id="songCount" class="mute"></p>
     <div id="recentWrap" class="hide"><h4 style="margin:10px 0 6px">Recently played</h4><div id="recentList"></div></div>
     <ul id="songList"></ul>
@@ -168,6 +176,9 @@ select,input[type=text],input[type=search],input[type=url]{min-height:46px;borde
 #plScore svg{position:absolute;inset:0;width:100%;height:100%}
 #plFall{flex:1 1 50%;min-height:120px;width:100%;display:block;margin-top:6px;border-radius:12px 12px 0 0;background:light-dark(#efe9dd,#171a20)}
 .stage.v-fall #plFall{margin-top:0}
+#plFall2{height:70px;width:calc(100% - 16px);margin:6px 8px 0;display:block;border-radius:10px 10px 0 0;background:light-dark(#e8eef7,#161b24)}
+.kbd.kb-split{height:92px}#plKb2{margin-top:6px}#plKb2.kb-split .wk{background:#f3f7fc}
+#plSplit{font-size:14px;padding:0 8px}
 .plmsg{position:absolute;left:8px;right:8px;top:8px;text-align:center;font-weight:800;font-size:14px;pointer-events:none;z-index:3}.plmsg.bad{color:#fff}.plmsg.bad:not(:empty){background:var(--bad);border-radius:10px;padding:6px 10px}
 #plPop{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-size:28px;font-weight:900;color:var(--ok);pointer-events:none;opacity:0;z-index:4;text-shadow:0 2px 0 #fff}
 #plPop.go{animation:pop .6s ease-out}#plPop.big{font-size:40px;color:var(--acc)}
@@ -228,11 +239,14 @@ select,input[type=text],input[type=search],input[type=url]{min-height:46px;borde
       <div id="plMsg" class="plmsg"></div><div id="plPop"></div>
     </div>
     <div id="plKb"></div>
+    <canvas id="plFall2" class="hide"></canvas>
+    <div id="plKb2" class="hide"></div>
     <div class="pctl">
       <div class="row"><div class="seg" id="plView"><button data-v="sheet">Sheet</button><button data-v="both">Both</button><button data-v="fall">Falling</button></div>
         <button id="plHelp" title="Reading helpers">Names on</button></div>
       <div class="row"><button id="plPrev" aria-label="Previous">◀</button><button id="plListen">Listen</button><button id="plHint">Hint</button><button id="plLoop">Loop</button><button id="plNext" aria-label="Skip">▶</button></div>
       <div class="row"><select id="plHands" aria-label="Hands"><option value="both">Both hands</option><option value="rh">Right hand</option><option value="lh">Left hand</option></select>
+        <button id="plSplit" title="High keys on top, low keys below">Split keys</button>
         <select id="plSpeed" aria-label="Falling speed"><option value=".5">Speed 50%</option><option value=".75">Speed 75%</option><option value="1">Speed 100%</option></select></div>
       <input id="plPos" type="range" min="0" max="0" value="0" aria-label="Position in piece" style="accent-color:var(--acc)">
     </div>
@@ -282,7 +296,7 @@ select,input[type=text],input[type=search],input[type=url]{min-height:46px;borde
 .speedtop{display:grid;grid-template-columns:auto 1fr auto 1fr;align-items:baseline;gap:6px}.speedtop b{font-size:34px;font-weight:900;color:var(--acc)}.speedtop span{color:var(--mute)}
 .ghost{background:none;border:1px dashed var(--line)}
 b.sym{color:var(--fit);font-size:28px}
-#lsKbWrap{padding:0 0 8px}
+#lsKbWrap{padding:0 0 8px}#lsKb{height:150px}
 #lsCheck{margin:0 8px 8px}
 .lsfoot{position:relative;transform:translateY(100%);transition:transform .25s;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line);display:none}
 .lsfoot.show{transform:none;display:grid;gap:10px}
@@ -309,7 +323,7 @@ b.sym{color:var(--fit);font-size:28px}
 #drBody.pop .drstaff{animation:slin .25s ease-out}
 .drstaff{width:100%;display:block;background:var(--paper);border-radius:18px;transition:box-shadow .15s}
 #drBody.ok .drstaff{box-shadow:0 0 0 4px var(--ok)}#drBody.no .drstaff{box-shadow:0 0 0 4px var(--bad);animation:shake .3s}
-#drBody .kbd{height:130px;margin:0}
+#drBody .kbd{height:min(230px,32vh);margin:0}#drBody .kbd .wk span{font-size:13px}
 .opts.g2{grid-template-columns:1fr 1fr}.opts.g3{grid-template-columns:repeat(3,1fr)}
 #drFb{text-align:center;font-weight:900;font-size:20px;color:var(--bad);min-height:30px;margin:0 0 calc(10px + env(safe-area-inset-bottom))}
 #drBody .hint{color:var(--mute);text-align:center;margin:0}

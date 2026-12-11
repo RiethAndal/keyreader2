@@ -105,7 +105,7 @@ KR.Falling.prototype.draw=function(song,vt,kb,o){const c=this.c,dpr=window.devic
   /* bar lines */
   for(const b of song.bars){const bt=song.sec(b.tick);const yy=hit-(bt-vt)*pps;if(yy<0||yy>H)continue;x.fillStyle=dark?'rgba(255,255,255,.12)':'rgba(0,0,0,.1)';x.fillRect(0,yy,W,1)}
   const t0=vt-.3,t1=vt+H/pps;const curSet=o.curSet||new Set();
-  for(const n of song.notes){if(n.end<t0||n.t>t1)continue;if(n.midi<kb.lo||n.midi>kb.hi)continue;
+  for(const n of song.notes){if(n.end<t0||n.t>t1)continue;if(n.midi<kb.lo||n.midi>kb.hi)continue;if(o.only&&((n.hand?n.hand==='lh':n.midi<60)!==(o.only==='lh')))continue;
     const [fx,fw]=kb.xOf(n.midi);const nx=fx*W+1,nw=Math.max(3,fw*W-2);const yb=hit-(n.t-vt)*pps,yt=hit-(n.end-vt)*pps;
     const dim=o.hand&&o.hand!=='both'&&n.hand!==o.hand;const isC=curSet.has(n);
     let col=n.hand==='lh'?'#1c7ed6':'#d6336c';if(dim)col=dark?'#4a4d55':'#c9c5bc';if(o.done&&isC&&o.done.has(n.midi))col='#2f9e44';

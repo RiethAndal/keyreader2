@@ -50,7 +50,7 @@ KR.COURSE=[
   {t:'mc',q:'Rose keys are groups of <b>two</b>. Blue keys are groups of…',fig:kbFig('C4','B4',Object.assign(mk(['C#4','D#4'],'k-rh'),mk(['F#4','G#4','A#4'],'k-lh'))),opts:['Two','Three','Four'],a:1,why:'Black keys always alternate: two, three, two, three…'},
   {t:'info',h:'C lives next to the twos',p:'The white key just <b>left of every group of two</b> black keys is <b>C</b>. Find the twos, step left, and you have C.',fig:kbFig('C3','B4',mk(['C3','C4'],'k-ok'),lab(['C3','C4']))},
   {t:'find',q:'Tap a <b>C</b>.',range:['C3','B4'],pc:0,need:'one'},
-  {t:'find',q:'Now tap <b>every</b> C.',range:['C2','B5'],pc:0,need:'all'},
+  {t:'find',q:'Now tap <b>every</b> C.',range:['C3','B5'],pc:0,need:'all'},
   {t:'info',h:'F lives next to the threes',p:'The white key just <b>left of every group of three</b> is <b>F</b>. With C and F you can find anything.',fig:kbFig('C3','B4',mk(['F3','F4'],'k-ok'),lab(['F3','F4']))},
   {t:'find',q:'Tap <b>every</b> F.',range:['C3','B5'],pc:5,need:'all'},
  ]},
@@ -67,7 +67,7 @@ KR.COURSE=[
  ]},
  {id:'u1l3',title:'Middle C & finger numbers',steps:[
   {t:'info',h:'Middle C',p:'The C closest to the middle of the piano is <b>middle C</b>, also called <b>C4</b>. The number is the octave. The C above it is C5, the one below is C3.',fig:kbFig('C3','B5',mk(['C4'],'k-ok'),{[C4]:'C4',[48]:'C3',[72]:'C5'})},
-  {t:'find',q:'Tap <b>middle C</b> (C4).',range:['C2','B5'],ans:[C4],need:'one'},
+  {t:'find',q:'Tap <b>middle C</b> (C4).',range:['C3','B5'],ans:[C4],need:'one'},
   {t:'info',h:'Finger numbers',p:'Pianists number fingers <b>1 to 5</b> starting at the thumb, on both hands. In <b>C position</b>, your right thumb (1) sits on middle C and each finger covers the next white key: C D E F G.',fig:kbFig('C4','B4',mk(['C4','D4','E4','F4','G4'],'k-rh'),{[60]:'1',[62]:'2',[64]:'3',[65]:'4',[67]:'5'})},
   {t:'find',q:'Right-hand finger <b>3</b> in C position plays which key? Tap it.',range:['C4','B4'],ans:[N('E4')],need:'one'},
   {t:'find',q:'Finger <b>5</b>? Tap it.',range:['C4','B4'],ans:[N('G4')],need:'one'},
