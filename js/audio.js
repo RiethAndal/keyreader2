@@ -45,8 +45,8 @@ IO.initMidi=async function(){if(IO.midiAccess)return IO.midiAccess;if(!navigator
   IO.midiAccess=await navigator.requestMIDIAccess({sysex:false});IO.midiAccess.onstatechange=()=>{bindInputs();IO.onDevices&&IO.onDevices()};bindInputs();return IO.midiAccess};
 function bindInputs(){if(!IO.midiAccess)return;IO.midiAccess.inputs.forEach(inp=>{inp.onmidimessage=(e)=>{
   if(IO.inId&&IO.inId!=='all'&&inp.id!==IO.inId)return;const [st,a,b]=e.data;const ty=st&0xF0;
-  if(ty===0x90&&b>0){IO.held.add(a);IO.midiActive=true;IO.emit(a,'midi',b/127);if(IO.thru){const o=midiOut();if(o)o.send([0x90,a,b])}}
-  else if(ty===0x80||(ty===0x90&&b===0)){IO.held.delete(a);IO.onRelease&&IO.onRelease(a);if(IO.thru){const o=midiOut();if(o)o.send([0x80,a,0])}}}})}
+  if(ty===0x90&&b>0){IO.held.add(a);IO.midiActive=true;IO.link&&IO.link(1,a,b/127);IO.emit(a,'midi',b/127);if(IO.thru){const o=midiOut();if(o)o.send([0x90,a,b])}}
+  else if(ty===0x80||(ty===0x90&&b===0)){IO.held.delete(a);IO.link&&IO.link(0,a);IO.onRelease&&IO.onRelease(a);if(IO.thru){const o=midiOut();if(o)o.send([0x80,a,0])}}}})}
 IO.devices=()=>{const r={inputs:[],outputs:[]};if(!IO.midiAccess)return r;IO.midiAccess.inputs.forEach(x=>r.inputs.push({id:x.id,name:x.name}));IO.midiAccess.outputs.forEach(x=>r.outputs.push({id:x.id,name:x.name}));return r};
 IO.setIn=id=>{IO.inId=id;store.set('midiIn',id)};IO.setOut=id=>{IO.outId=id;store.set('midiOut',id)};
 IO.thru=false;

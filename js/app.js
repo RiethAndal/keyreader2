@@ -115,6 +115,13 @@ function renderSettings(){const dev=IO.devices();
    <div class="setrow col"><label for="sSens"><b>Mic sensitivity</b></label><input id="sSens" type="range" min="1" max="10" value="${IO.sens}"><div class="meter"><i id="setMeter"></i></div><p class="mute">Raise it if right notes are missed; lower it if wrong notes count.</p></div>
    <div class="setrow col"><label for="sCheck"><b>With the mic, check</b></label><select id="sCheck"><option value="top" ${S.check==='top'?'selected':''}>The top note of each chord (easier)</option><option value="all" ${S.check==='all'?'selected':''}>Every note (harder)</option></select></div>
   </section>
+  <section class="card"><h3>Link phone &amp; computer</h3>
+   <p class="mute">Keyboard plugged into your computer, phone on the music stand. Play on the keyboard and the notes show up on the phone, which checks what you play.</p>
+   <div class="row"><button class="primary" id="lkHost">This is the computer: show code</button></div>
+   <div class="linkrow"><input id="lkCode" placeholder="Code from computer" aria-label="Link code" autocomplete="off" autocapitalize="none" value="${esc(KR.Link.role==='guest'?KR.Link.code:store.get('linkCode',''))}"><button id="lkJoin">This is the phone: connect</button></div>
+   <p id="lkStat" class="mute"></p>
+   ${KR.Link.state!=='off'?'<div class="row"><button id="lkStop">Unlink</button></div>':''}
+  </section>
   <section class="card"><h3>MIDI keyboard &amp; Pianoteq</h3>
    ${IO.midiSupported?`${IO.midiAccess?'':'<button class="primary wide" id="midiGo">Connect MIDI</button>'}
    ${IO.midiAccess?`<div class="setrow col"><label for="mIn"><b>MIDI input</b> (your keyboard)</label><select id="mIn"><option value="all">All inputs</option>${dev.inputs.map(d=>`<option value="${esc(d.id)}" ${IO.inId===d.id?'selected':''}>${esc(d.name)}</option>`).join('')}</select></div>
@@ -131,6 +138,11 @@ function renderSettings(){const dev=IO.devices();
   </section>
   <section class="card"><h3>About</h3><p class="mute">Built-in pieces come from the Mutopia Project: public-domain scores typeset by volunteers. Imported songs stay on your device.</p></section>`;
   bindMic();KR.Sync.render();
+  const lkSt=()=>{const e=$('lkStat');if(!e)return;const L=KR.Link;e.innerHTML=(L.role==='host'&&L.code?'Code: <b style="font-size:1.6em;letter-spacing:.15em">'+L.code.toUpperCase()+'</b><br>':'')+esc(L.msg);e.style.color=L.state==='err'?'var(--bad,#e5484d)':''};
+  KR.Link.onChange=()=>{if($('lkStat'))lkSt();else KR.Link.onChange=null};lkSt();
+  $('lkHost').onclick=async()=>{await KR.Link.host();renderSettings()};
+  $('lkJoin').onclick=()=>KR.Link.join($('lkCode').value).then(renderSettings);
+  if($('lkStop'))$('lkStop').onclick=()=>{KR.Link.stop();renderSettings()};
   if($('tokGo'))$('tokGo').onclick=async()=>{const t=$('tokIn').value.trim();if(!t)return;$('tokGo').textContent='Connecting…';await KR.Sync.connect(t);renderSettings()};
   if($('syncNow'))$('syncNow').onclick=()=>KR.Sync.syncNow(false);
   if($('syncOff'))$('syncOff').onclick=()=>{KR.Sync.disconnect();renderSettings()};
