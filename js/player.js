@@ -52,9 +52,15 @@ IO.on(function(m,src){if(!P.song||KR.screen!=='player'||$('modal').classList.con
   if(P.tab==='imp')return P.impNote(m);
   if(P.tab!=='learn'||P.listening)return;
   const s=P.song.steps[P.cur],T=P.targets();
-  if(T.includes(m)){if(P.done.has(m))return;P.done.add(m);P.flash(m,'k-ok');
+  if(T.includes(m)){
+    /* notes of one chord must land together: a note only counts while the others are pressed within a short window (or still held) */
+    const now=performance.now(),win=src==='mic'?1600:450;P.pt=P.pt||{};
+    if(T.length>1){let lost=false;[...P.done].forEach(x=>{if(x!==m&&!(IO.held.has(x)||now-(P.pt[x]||0)<win)){P.done.delete(x);lost=true}});
+      if(lost&&P.done.size===0&&T.length>1)P.say('Press them together: '+T.map(x=>KR.noteName(x,s.key.sf)).join(' + '),'bad')}
+    if(P.done.has(m)&&T.length===1)return;
+    P.done.add(m);P.pt[m]=now;P.flash(m,'k-ok');
     P.burstAt(m,'#40c057');
-    if(T.every(x=>P.done.has(x)))P.stepOk();else P.renderLearn();return}
+    if(T.every(x=>P.done.has(x)))P.stepOk();else{P.renderLearn();clearTimeout(P._pt);P._pt=setTimeout(()=>{if(P.song&&P.tab==='learn'&&P.targets().length>1){const t=performance.now();let ch=false;[...P.done].forEach(x=>{if(!(IO.held.has(x)||t-(P.pt[x]||0)<win)){P.done.delete(x);ch=true}});if(ch)P.renderLearn()}},win+60)}return}
   if(s.notes.some(n=>n.midi===m))return;/* other hand / non-target chord tone */
   if(src==='tap'||src==='midi'||src==='mic-wrong'){P.wrong(m)}});
 P.stepOk=function(){const clean=P.stepMiss===0;P.hits++;if(clean){P.combo++;P.maxCombo=Math.max(P.maxCombo,P.combo)}
